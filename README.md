@@ -1,0 +1,13 @@
+# Custom Home Icon for Valenced
+
+Replaces the Discord logo on the home button (top of the server list, opens your DMs) with any image you choose. Animated GIFs work.
+
+JavaScript only, so it runs on Android and iOS. All settings UI uses Discord's own components. No network requests besides loading the image you pick.
+
+## Use
+1. Add this repo in Valenced and install **Custom Home Icon**.
+2. Open its settings, paste a direct image link, pick a shape, tap **Save**.
+3. **Use the normal Discord logo** puts it back.
+
+## License
+GPL-3.0
