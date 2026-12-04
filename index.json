@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "name": "Jaxman's Plugins",
+  "description": "Plugins for Valenced by jaxman.",
+  "plugins": {
+    "jaxman.customhomeicon": {
+      "name": "Custom Home Icon",
+      "description": "Swap the Discord logo on the home button (the one that opens your DMs) for any image, animated GIFs included.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.customhomeicon@0.1.0.zip",
+          "sha256": "344a15c5ad90b52e618b2de1d4aa8ed56dc78e3613de99fed309a4f3ea59b95a",
+          "size": 2245,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  }
+}
