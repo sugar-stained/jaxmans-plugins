@@ -9,6 +9,7 @@
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { getJsonStorage, pluginStoragePathFor } from '@valenced/json-storage'
+import { existsSync, readFileSync, writeFileSync } from '@valenced/modules/native/fs'
 import { after } from '@valenced/patcher'
 import { React, ReactNative } from '@valenced/react'
 
@@ -25,6 +26,8 @@ const storage = getJsonStorage<Settings>(pluginStoragePathFor(ID, 'settings.json
 /** What happened on the last render, shown on the settings page. */
 let lastResult = 'The home button hasn’t been drawn yet. Open the server list.'
 const cleanups: Array<() => unknown> = []
+/** Set when a photo picker closed Discord last time, shown once on the settings page. */
+let crashedPicker: string | null = null
 
 function typeName(t: any): string {
 	if (!t) return ''
@@ -95,42 +98,111 @@ function patchHomeButton(result: any) {
 	return ok ? out : result
 }
 
-/** Opens the phone's photo picker with whichever picker this Discord build ships. Returns a file URI. */
+/**
+ * Photo pickers this Discord build might ship, safest first. Before opening one we write down which one,
+ * and clear it once it returns. If Discord closes while a picker is open, the next launch sees the note
+ * and skips that picker from then on.
+ */
+const CRUMB = pluginStoragePathFor(ID, 'picker.json')
+type Crumb = { trying: string | null; broken: string[] }
+function readCrumb(): Crumb {
+	try {
+		if (existsSync(CRUMB)) return { trying: null, broken: [], ...JSON.parse(readFileSync(CRUMB)) }
+	} catch {}
+	return { trying: null, broken: [] }
+}
+function writeCrumb(c: Crumb) {
+	try {
+		writeFileSync(CRUMB, JSON.stringify(c))
+	} catch {}
+}
+/** Run once at start: a picker still marked "trying" means it closed Discord last time. */
+function settleCrumb(): string | null {
+	const c = readCrumb()
+	if (!c.trying) return null
+	const crashed = c.trying
+	writeCrumb({ trying: null, broken: [...new Set([...c.broken, crashed])] })
+	return crashed
+}
+
+function nativeModule(name: string): any {
+	const RN: any = ReactNative
+	try {
+		const t = RN.TurboModuleRegistry?.get?.(name)
+		if (t) return t
+	} catch {}
+	return RN.NativeModules?.[name]
+}
+
+const PICKERS: Array<{ name: string; available: () => boolean; pick: () => Promise<string | null> }> = [
+	{
+		name: 'document',
+		available: () => !!(nativeModule('RNDocumentPicker') ?? nativeModule('NativeDocumentPicker'))?.pick,
+		async pick() {
+			const dp = nativeModule('RNDocumentPicker') ?? nativeModule('NativeDocumentPicker')
+			try {
+				const r: any = await dp.pick({
+					type: ['image/*'],
+					allowMultiSelection: false,
+					allowVirtualFiles: false,
+					mode: 'import',
+					requestLongTermAccess: false,
+				})
+				const f = Array.isArray(r) ? r[0] : r
+				return f?.fileCopyUri || f?.uri || null
+			} catch (e: any) {
+				if (/cancel/i.test(String(e?.code ?? e?.message))) return null
+				throw e
+			}
+		},
+	},
+	{
+		name: 'image-picker',
+		available: () => !!nativeModule('ImagePickerManager')?.launchImageLibrary,
+		async pick() {
+			const r: any = await new Promise(res =>
+				nativeModule('ImagePickerManager').launchImageLibrary(
+					{ mediaType: 'photo', selectionLimit: 1, includeBase64: false, includeExtra: false },
+					res,
+				),
+			)
+			if (r?.didCancel) return null
+			if (r?.errorCode) throw new Error(r.errorMessage || r.errorCode)
+			return r?.assets?.[0]?.uri ?? null
+		},
+	},
+	{
+		name: 'expo',
+		available: () => !!(globalThis as any).expo?.modules?.ExponentImagePicker?.launchImageLibraryAsync,
+		async pick() {
+			const r: any = await (globalThis as any).expo.modules.ExponentImagePicker.launchImageLibraryAsync({
+				mediaTypes: 'Images',
+				allowsEditing: false,
+				quality: 1,
+			})
+			if (r?.canceled || r?.cancelled) return null
+			return r?.assets?.[0]?.uri ?? r?.uri ?? null
+		},
+	},
+]
+
+/** Opens the phone's photo picker with the first picker that exists and hasn't crashed before. */
 async function pickImage(): Promise<string | null> {
-	const NM: any = (ReactNative as any).NativeModules ?? {}
-	const expo: any = (globalThis as any).expo?.modules?.ExponentImagePicker
-	if (expo?.launchImageLibraryAsync) {
-		let r: any
-		try {
-			r = await expo.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1 })
-		} catch {
-			r = await expo.launchImageLibraryAsync({ mediaTypes: 'Images', allowsEditing: false, quality: 1 })
-		}
-		if (r?.canceled || r?.cancelled) return null
-		return r?.assets?.[0]?.uri ?? r?.uri ?? null
-	}
-	const ipm = NM.ImagePickerManager
-	if (ipm?.launchImageLibrary) {
-		const r: any = await new Promise(res =>
-			ipm.launchImageLibrary({ mediaType: 'photo', selectionLimit: 1, includeBase64: false }, res),
+	const { broken } = readCrumb()
+	const picker = PICKERS.find(p => !broken.includes(p.name) && p.available())
+	if (!picker) {
+		const RN: any = ReactNative
+		const found = Object.keys(RN.NativeModules ?? {}).filter(k => /pick|photo|image|media|document/i.test(k))
+		throw new Error(
+			`No working photo picker found. Tried: ${PICKERS.map(p => `${p.name}${broken.includes(p.name) ? ' (crashed)' : p.available() ? '' : ' (missing)'}`).join(', ')}. Modules: ${found.join(', ') || 'none'}`,
 		)
-		if (r?.didCancel) return null
-		if (r?.errorCode) throw new Error(r.errorMessage || r.errorCode)
-		return r?.assets?.[0]?.uri ?? null
 	}
-	const dp = NM.RNDocumentPicker
-	if (dp?.pick) {
-		try {
-			const r: any = await dp.pick({ type: ['image/*'], allowMultiSelection: false, mode: 'import', copyTo: 'cachesDirectory' })
-			const f = Array.isArray(r) ? r[0] : r
-			return f?.fileCopyUri || f?.uri || null
-		} catch (e: any) {
-			if (/cancel/i.test(String(e?.code ?? e?.message))) return null
-			throw e
-		}
+	writeCrumb({ trying: picker.name, broken })
+	try {
+		return await picker.pick()
+	} finally {
+		writeCrumb({ trying: null, broken })
 	}
-	const found = Object.keys(NM).filter(k => /pick|photo|image|media|document/i.test(k))
-	throw new Error(`No photo picker found on this phone. Modules: ${found.join(', ') || 'none'}`)
 }
 
 /** Reads a local file into a data: URI so it keeps working after the picker's temp copy is gone. */
@@ -150,7 +222,9 @@ function Settings() {
 	const uploaded = !!saved?.url?.startsWith('data:')
 	const [url, setUrl] = React.useState(uploaded ? '' : (saved?.url ?? ''))
 	const [busy, setBusy] = React.useState(false)
-	const [pickError, setPickError] = React.useState('')
+	const [pickError, setPickError] = React.useState(
+		crashedPicker ? `That picker closed Discord last time, so it\u2019s turned off. Tap upload again to try another one.` : '',
+	)
 	const upload = async () => {
 		setBusy(true)
 		setPickError('')
@@ -244,6 +318,7 @@ function Settings() {
 export default plugin({
 	SettingsComponent: Settings,
 	start() {
+		crashedPicker = settleCrumb()
 		storage.get().catch(() => {})
 		cleanups.push(
 			getModuleWithImportedPath(HOME_BUTTON_PATH, (exports: any) => {
