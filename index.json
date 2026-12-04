@@ -51,6 +51,29 @@
           }
         }
       }
+    },
+    "jaxman.recentactivity": {
+      "name": "Recent Activity",
+      "description": "Shows the PC-style Recent Activity cards on profiles (games, music, time ago, Trending and Marathon badges) using Discord's own built-in cards.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.recentactivity@0.1.0.zip",
+          "sha256": "72ea9891955338a996cbc26ee1d0dd08b8d1cbbc9fb2fbd002360dee9a5c69fc",
+          "size": 1441,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
     }
   }
 }
