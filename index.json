@@ -5,16 +5,29 @@
   "plugins": {
     "jaxman.customhomeicon": {
       "name": "Custom Home Icon",
-      "description": "Swap the Discord logo on the home button (the one that opens your DMs) for any image, animated GIFs included.",
+      "description": "Swap the Discord logo on the home button (the one that opens your DMs) for any image from your phone or a link, animated GIFs included.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.2.0"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.customhomeicon@0.1.0.zip",
           "sha256": "344a15c5ad90b52e618b2de1d4aa8ed56dc78e3613de99fed309a4f3ea59b95a",
           "size": 2245,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.2.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.customhomeicon@0.2.0.zip",
+          "sha256": "9f56506e4dd21dcbfbc73d527c4200c1f215461e51a4da5f068d49d715ad4931",
+          "size": 3086,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
