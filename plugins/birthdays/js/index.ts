@@ -86,12 +86,8 @@ function parseDate(text: string): { month: number; day: number } | null {
 
 function toast(text: string) {
 	try {
-		;(ToastActionCreators as any).open({ key: 'birthdays-toast', content: text })
-	} catch {
-		try {
-			;(ToastActionCreators as any).open('birthdays-toast', { text })
-		} catch {}
-	}
+		;(ToastActionCreators as any).open('birthdays-toast', { text })
+	} catch {}
 }
 
 const openSheet = (component: any, key: string) =>

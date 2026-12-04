@@ -4,7 +4,7 @@
 	"name": "Birthdays",
 	"description": "Save your friends' birthdays and get a reminder in Discord on the day. Kept only on your phone.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"dependencies": {
 		"valenced.api": { "version": ">=1 <2" },
 		"discord": { "version": "*" }
