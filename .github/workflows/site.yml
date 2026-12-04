@@ -1,0 +1,38 @@
+# Copies site/ onto the gh-pages branch, next to index.json and pool/, so the repo has a homepage.
+name: Site
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site.yml']
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish-pool
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: src }
+      - name: Publish site
+        run: |
+          git config --global user.name github-actions
+          git config --global user.email github-actions@users.noreply.github.com
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          for attempt in 1 2 3; do
+            rm -rf out
+            if git clone -q --depth 1 -b gh-pages "$url" out; then :; else
+              git init -q -b gh-pages out && git -C out remote add origin "$url"; fi
+            cp -r src/site/. out/
+            touch out/.nojekyll
+            git -C out add -A
+            git -C out diff --cached --quiet && exit 0
+            git -C out commit -qm "Update site"
+            git -C out push -q origin gh-pages && exit 0
+            sleep 5
+          done
+          exit 1
