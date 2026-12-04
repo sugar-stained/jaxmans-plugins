@@ -3,6 +3,29 @@
   "name": "Jaxman's Plugins",
   "description": "Plugins for Valenced by jaxman.",
   "plugins": {
+    "jaxman.birthdays": {
+      "name": "Birthdays",
+      "description": "Save your friends' birthdays and get a reminder in Discord on the day. Kept only on your phone.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.birthdays@0.1.0.zip",
+          "sha256": "542b8973e5746323b8b02515db71a04cde040970a42744eb4742142cab128043",
+          "size": 3043,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "jaxman.customhomeicon": {
       "name": "Custom Home Icon",
       "description": "Swap the Discord logo on the home button (the one that opens your DMs) for any image from your phone or a link, animated GIFs included.",
