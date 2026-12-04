@@ -1,4 +1,6 @@
-# Custom Home Icon for Valenced
+# Jaxman's Plugins for Valenced
+
+## Custom Home Icon
 
 Replaces the Discord logo on the home button (top of the server list, opens your DMs) with any image you choose. Animated GIFs work.
 
