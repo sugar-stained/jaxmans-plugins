@@ -9,6 +9,7 @@
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { getJsonStorage, pluginStoragePathFor } from '@valenced/json-storage'
+import { Clipboard } from '@valenced/externals/react-native-clipboard'
 import { existsSync, readFileSync, writeFileSync } from '@valenced/modules/native/fs'
 import { after } from '@valenced/patcher'
 import { React, ReactNative } from '@valenced/react'
@@ -35,12 +36,21 @@ function typeName(t: any): string {
 	return t.displayName || t.name || t.type?.displayName || t.type?.name || t.render?.name || ''
 }
 
-function describe(el: any, depth = 4): string {
-	if (!React.isValidElement(el)) return Array.isArray(el) ? `[${el.length}]` : typeof el
-	const kids = React.Children.toArray((el.props as any)?.children)
+/** A short text map of the button's layout (names, colours, sizes) to send to the developer. */
+function describe(el: any, depth = 8): string {
+	if (!React.isValidElement(el)) return Array.isArray(el) ? `[${el.map(e => describe(e, depth)).join(', ')}]` : typeof el
+	const props: any = el.props ?? {}
+	const st = flatStyle(props.style)
+	const info = ['backgroundColor', 'borderColor', 'borderWidth', 'width', 'height', 'padding', 'margin', 'borderRadius', 'overflow']
+		.filter(k => st[k] !== undefined && typeof st[k] !== 'object')
+		.map(k => `${k}=${st[k]}`)
+	const extra = Object.keys(props).filter(k => /color|selected|background|highlight/i.test(k)).map(k => `${k}=${typeof props[k] === 'object' ? '{}' : props[k]}`)
+	const kids = React.Children.toArray(props.children)
 	const inner = depth > 0 && kids.length ? `(${kids.map(k => describe(k, depth - 1)).join(', ')})` : ''
-	return `<${typeName((el as any).type) || '?'}>${inner}`
+	return `<${typeName((el as any).type) || '?'}${[...info, ...extra].length ? ' ' + [...info, ...extra].join(' ') : ''}>${inner}`
 }
+/** The layout from the last time the home button was drawn. */
+let lastLayout = ''
 
 /** The Discord logo: a Clyde/Discord-named icon, or else the first icon component. */
 function isLogo(el: any): boolean {
@@ -57,11 +67,12 @@ function imageFor(s: Settings) {
 		resizeMode: 'cover',
 		style: {
 			position: 'absolute',
-			top: 0,
-			left: 0,
-			right: 0,
-			bottom: 0,
-			borderRadius: s.shape === 'circle' ? 999 : 14,
+			// A little bigger than its box so it covers Discord's highlight ring around the logo.
+			top: -3,
+			left: -3,
+			right: -3,
+			bottom: -3,
+			borderRadius: s.shape === 'circle' ? 999 : 17,
 		},
 	})
 }
@@ -123,6 +134,7 @@ function patchHomeButton(result: any) {
 	let [out, lvl] = swap(result, isLogo, img)
 	if (lvl < 0) [out, lvl] = swap(result, isAnyIcon, img)
 	const ok = lvl >= 0
+	lastLayout = describe(result)
 	lastResult = ok
 		? 'Home icon replaced ✓'
 		: `Couldn’t find the logo inside the home button. Copy this and send it to the developer:\n${describe(result)}`
@@ -342,6 +354,14 @@ function Settings() {
 				},
 			}),
 			h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, `Status: ${lastResult}`),
+			lastLayout
+				? h(D.Button, {
+						text: 'Copy button layout (for bug reports)',
+						variant: 'tertiary',
+						size: 'sm',
+						onPress: () => Clipboard.setString(lastLayout),
+					})
+				: null,
 		),
 	)
 }
