@@ -8,13 +8,26 @@
       "description": "Save your friends' birthdays and get a reminder in Discord on the day. Kept only on your phone.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.birthdays@0.1.0.zip",
           "sha256": "542b8973e5746323b8b02515db71a04cde040970a42744eb4742142cab128043",
           "size": 3043,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.1.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.birthdays@0.1.1.zip",
+          "sha256": "eb4582f3790d559620dd696d037999497fb4a20e70254541c7e33b1afd2a1ac0",
+          "size": 3034,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
