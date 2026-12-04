@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jaxman's Plugins for Valenced</title>
+<meta name="description" content="Plugins for Valenced, the Discord mod for Android and iOS.">
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#262d38;--text:#e6edf3;--muted:#8b949e;--accent:#7c8cff;--accent2:#a78bfa}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1c2140 0%,transparent 60%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+a{color:var(--accent)}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:14px;height:64px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:800;color:#0d1117}
+.brand b{display:block;line-height:1.1}.brand small{color:var(--muted)}
+nav{margin-left:auto;display:flex;gap:6px}
+nav a{color:var(--text);text-decoration:none;padding:6px 12px;border-radius:999px;font-weight:600;font-size:15px}
+nav a:hover{background:var(--card)}
+.hero{padding:56px 0 28px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
+.hero p{color:var(--muted);margin:0 0 24px;max-width:560px}
+.copy{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;max-width:560px}
+.copy code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 16px;background:var(--accent);color:#0d1117;cursor:pointer}
+button:active{transform:scale(.97)}
+h2{font-size:22px;margin:40px 0 14px}
+.grid{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.card h3{margin:0;font-size:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;color:var(--accent);border:1px solid #2f3a66;background:#1a2040;border-radius:999px;padding:1px 8px}
+.card p{margin:8px 0 0;color:var(--muted)}
+ol{color:var(--muted);padding-left:20px}ol b{color:var(--text)}
+footer{border-top:1px solid var(--line);margin-top:56px;padding:24px 0;color:var(--muted);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">J</div>
+  <div class="brand"><b>Jaxman's Plugins</b><small>plugins for Valenced</small></div>
+  <nav><a href="#plugins">Plugins</a><a href="#install">Install</a><a id="src" href="#">Source</a></nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Plugins for Valenced</h1>
+    <p id="desc">Plugins for Valenced, the Discord mod for Android and iOS.</p>
+    <div class="copy"><code id="repo"></code><button id="copyBtn">Copy</button></div>
+  </section>
+
+  <h2 id="plugins">Plugins</h2>
+  <div class="grid" id="list"><div class="card"><p>Loading…</p></div></div>
+
+  <h2 id="install">How to install</h2>
+  <div class="card"><ol>
+    <li>Copy the repository link above.</li>
+    <li>In Discord, open <b>Settings → Valenced → Repositories</b> and add the link.</li>
+    <li>Install the plugins you want. Turn on <b>Allow updates</b> to get new versions by themselves.</li>
+  </ol></div>
+</main>
+
+<footer><div class="wrap">Made by jaxman for <a href="https://github.com/valenced">Valenced</a>. Not affiliated with Discord.</div></footer>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+const base = location.href.replace(/[#?].*$/, '').replace(/index\.html$/, '').replace(/\/?$/, '/')
+const repoUrl = base + 'index.json'
+document.getElementById('repo').textContent = repoUrl.replace(/^https?:\/\//, '')
+const m = location.hostname.match(/^([^.]+)\.github\.io$/)
+const src = document.getElementById('src')
+if (m) src.href = `https://github.com/${m[1]}/${location.pathname.split('/')[1]}`; else src.remove()
+
+document.getElementById('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText(repoUrl) } catch { prompt('Copy this link:', repoUrl); return }
+  const t = document.getElementById('toast'); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1200)
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+fetch(repoUrl, { cache: 'no-cache' }).then(r => r.json()).then(idx => {
+  if (idx.description) document.getElementById('desc').textContent = idx.description
+  const plugins = Object.values(idx.plugins || {})
+  document.getElementById('list').innerHTML = plugins.length ? plugins.map(p => `
+    <div class="card"><h3>${esc(p.name)} <span class="pill">${esc(p.channels?.latest)}</span></h3>
+    <p>${esc(p.description)}</p></div>`).join('') : '<div class="card"><p>No plugins published yet.</p></div>'
+}).catch(() => { document.getElementById('list').innerHTML = '<div class="card"><p>Couldn’t load the plugin list.</p></div>' })
+</script>
+</body>
+</html>
