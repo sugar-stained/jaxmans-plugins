@@ -11,5 +11,9 @@ JavaScript only, so it runs on Android and iOS. All settings UI uses Discord's o
 2. Open its settings, paste a direct image link, pick a shape, tap **Save**.
 3. **Use the normal Discord logo** puts it back.
 
+## Recent Activity
+
+Shows the PC-style Recent Activity cards on profiles: games and music, how long ago, Trending and Marathon badges. These cards already exist in Discord's mobile app behind a hidden experiment; the plugin switches it on, so everything you see is Discord's own UI.
+
 ## License
 GPL-3.0
