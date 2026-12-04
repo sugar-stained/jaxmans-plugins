@@ -66,21 +66,51 @@ function imageFor(s: Settings) {
 	})
 }
 
-/** Walks the rendered tree and swaps the first element that matches `test`. */
-function swap(el: any, test: (e: any) => boolean, replacement: any): [any, boolean] {
-	if (!React.isValidElement(el)) return [el, false]
-	if (test(el)) return [replacement, true]
+const CLEAR = { backgroundColor: 'transparent', borderColor: 'transparent' }
+
+function flatStyle(style: any): any {
+	if (!style) return {}
+	if (Array.isArray(style)) return Object.assign({}, ...style.map(flatStyle))
+	return typeof style === 'object' ? style : {}
+}
+
+/** A plain coloured box with nothing inside: the button's background or highlight layer. */
+function isBackgroundLayer(el: any): boolean {
+	if (!React.isValidElement(el)) return false
+	const props: any = el.props
+	if (props?.children !== undefined && props?.children !== null) return false
+	const st = flatStyle(props?.style)
+	return st.backgroundColor !== undefined || st.borderColor !== undefined
+}
+
+function cleared(el: any): any {
+	const props: any = el.props
+	return props?.style !== undefined ? React.cloneElement(el, { style: [props.style, CLEAR] }) : el
+}
+
+/**
+ * Walks the rendered tree and swaps the first element that matches `test`. On the way back up, the
+ * few boxes just around the icon lose their background and border colour, and plain background
+ * layers next to it are cleared, so Discord's blue highlight doesn't show around your image.
+ */
+function swap(el: any, test: (e: any) => boolean, replacement: any, depth = 0): [any, number] {
+	if (!React.isValidElement(el)) return [el, -1]
+	if (test(el)) return [replacement, 0]
 	const children = (el.props as any)?.children
-	if (children === undefined) return [el, false]
-	let done = false
+	if (children === undefined) return [el, -1]
+	let found = -1
 	const mapped = React.Children.map(children, (c: any) => {
-		if (done) return c
-		const [n, ok] = swap(c, test, replacement)
-		if (ok) done = true
+		if (found >= 0) return c
+		const [n, up] = swap(c, test, replacement, depth + 1)
+		if (up >= 0) found = up + 1
 		return n
 	})
-	if (!done) return [el, false]
-	return [React.cloneElement(el as any, {}, ...(Array.isArray(mapped) ? mapped : [mapped])), true]
+	if (found < 0) return [el, -1]
+	const kids = (Array.isArray(mapped) ? mapped : [mapped]).map((c: any) =>
+		found <= 2 && isBackgroundLayer(c) ? cleared(c) : c,
+	)
+	const self = React.cloneElement(el as any, {}, ...kids)
+	return [found <= 3 ? cleared(self) : self, found]
 }
 
 function patchHomeButton(result: any) {
@@ -90,8 +120,9 @@ function patchHomeButton(result: any) {
 		return result
 	}
 	const img = imageFor(s)
-	let [out, ok] = swap(result, isLogo, img)
-	if (!ok) [out, ok] = swap(result, isAnyIcon, img)
+	let [out, lvl] = swap(result, isLogo, img)
+	if (lvl < 0) [out, lvl] = swap(result, isAnyIcon, img)
+	const ok = lvl >= 0
 	lastResult = ok
 		? 'Home icon replaced ✓'
 		: `Couldn’t find the logo inside the home button. Copy this and send it to the developer:\n${describe(result)}`
