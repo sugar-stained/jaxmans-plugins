@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['site/**', '.github/workflows/site.yml']
   workflow_run:
-    workflows: [Release]
+    workflows: [Release plugins]
     types: [completed]
   workflow_dispatch:
 permissions:
