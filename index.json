@@ -8,7 +8,7 @@
       "description": "Swap the Discord logo on the home button (the one that opens your DMs) for any image from your phone or a link, animated GIFs included.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.2.2"
+        "latest": "0.2.3"
       },
       "versions": {
         "0.1.0": {
@@ -54,6 +54,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.customhomeicon@0.2.2.zip",
           "sha256": "4a5fcc951f92899cf6d4c72af2dbdab6b1f98dba54d82ab5a607e5c4081a20bc",
           "size": 3740,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.2.3": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.customhomeicon@0.2.3.zip",
+          "sha256": "8ff04f11e8421014f58671f2df315ed5ef92aee742ec89db0ec1ee130267f7db",
+          "size": 3980,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
