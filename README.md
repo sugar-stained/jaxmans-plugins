@@ -15,5 +15,9 @@ JavaScript only, so it runs on Android and iOS. All settings UI uses Discord's o
 
 Shows the PC-style Recent Activity cards on profiles: games and music, how long ago, Trending and Marathon badges. These cards already exist in Discord's mobile app behind a hidden experiment; the plugin switches it on, so everything you see is Discord's own UI.
 
+## Birthdays
+
+Save your friends' birthdays (pick them from your friends list) and get a reminder inside Discord on the day. Stored only on your phone.
+
 ## License
 GPL-3.0
