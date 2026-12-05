@@ -39,7 +39,7 @@ Search the Discord Shop by name, category or type instead of scrolling. Tap a re
 
 ## Smooth Stickers
 
-Stops the sticker picker from lagging when you have lots of animated stickers. They sit still in the picker (hold one to see it move) and still animate everywhere else.
+Stops the sticker picker from lagging. With animated stickers on, they still move but load at a lighter size so scrolling stays smooth. Turn them off in the plugin settings and they sit still in the picker (hold one to see it move). Stickers in chat are never touched.
 
 ## License
 GPL-3.0

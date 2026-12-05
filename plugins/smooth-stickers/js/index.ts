@@ -7,14 +7,26 @@
 
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
+import { getJsonStorage, pluginStoragePathFor } from '@valenced/json-storage'
 import { before } from '@valenced/patcher'
 import { React } from '@valenced/react'
 
 const h = React.createElement as any
 const D: any = Design
 
-// Always on: there's nothing to set up.
-const pauseOn = () => true
+const ID = 'jaxman.smoothstickers'
+type Data = { animate: boolean }
+const storage = getJsonStorage<Data>(pluginStoragePathFor(ID, 'settings.json'), { default: { animate: true } })
+/** On: animated stickers still move in the picker, just loaded lighter. Off: they sit still. */
+const animateOn = () => (storage.cache as Data | undefined)?.animate !== false
+const pauseOn = () => !animateOn()
+
+/**
+ * Lighter loading: animated stickers are decoded frame by frame, and the cost grows with the
+ * image's pixels. The picker shows them small, so they're asked for at a size that still looks
+ * sharp in a picker cell instead of full size. Same sticker, same animation, far less work.
+ */
+const PICKER_SIZE = 160
 
 /** True for anything drawn inside a sticker picker row. */
 const InPicker = React.createContext(false)
@@ -30,6 +42,12 @@ let building = 0
 /** Animated sticker links become their still version: Discord's CDN serves the first frame. */
 function stillUrl(u: string): string {
 	if (!/\/stickers\//.test(u)) return u
+	if (animateOn()) {
+		const light = u.replace(/([?&]size=)(\d+)/, (m, k, n) => (Number(n) > PICKER_SIZE ? `${k}${PICKER_SIZE}` : m))
+		const out2 = /[?&]size=/.test(light) || !/\.(png|gif|webp)(\?|$)/.test(light) ? light : light + (light.includes('?') ? '&' : '?') + `size=${PICKER_SIZE}`
+		if (out2 !== u) seen.urls++
+		return out2
+	}
 	let out = u.replace(/passthrough=true/g, 'passthrough=false')
 	if (!/passthrough=/.test(out) && /\.(png|gif|webp)(\?|$)/.test(out)) out += (out.includes('?') ? '&' : '?') + 'passthrough=false'
 	if (out !== u) seen.urls++
@@ -50,7 +68,7 @@ function stillValue(v: any, depth: number): any {
 	const out: any = {}
 	for (const k of Object.keys(v)) {
 		let nv = v[k]
-		if (ANIM_KEY.test(k) && nv === true) {
+		if (pauseOn() && ANIM_KEY.test(k) && nv === true) {
 			nv = false
 			seen.flags++
 		} else nv = stillValue(nv, depth + 1)
@@ -69,7 +87,7 @@ function stillTree(el: any, depth = 0): any {
 	for (const k of Object.keys(props)) {
 		if (k === 'children') continue
 		const v = props[k]
-		const nv = ANIM_KEY.test(k) && v === true ? ((seen.flags++), false) : stillValue(v, 1)
+		const nv = pauseOn() && ANIM_KEY.test(k) && v === true ? ((seen.flags++), false) : stillValue(v, 1)
 		if (nv !== v) {
 			next[k] = nv
 			changed = true
@@ -102,7 +120,6 @@ function wrapBuilding(obj: any, key: string, after?: (out: any) => any) {
 	const orig = obj[key]
 	if (typeof orig !== 'function') return
 	const wrapped = function (this: any, ...a: any[]) {
-		if (!pauseOn()) return orig.apply(this, a)
 		building++
 		try {
 			const out = orig.apply(this, a)
@@ -127,7 +144,7 @@ function hookUtils(exports: any) {
 			seen.utils += `${k} `
 			const orig = fn
 			const w = function (this: any, ...a: any[]) {
-				return building > 0 ? false : orig.apply(this, a)
+				return building > 0 && pauseOn() ? false : orig.apply(this, a)
 			}
 			Object.assign(w, orig)
 			exports[k] = w
@@ -180,7 +197,7 @@ function hookSticker(exports: any) {
 			const inPicker = React.useContext(InPicker)
 			const p = args?.[0]
 			if (!seen.props && p && typeof p === 'object') seen.props = Object.keys(p).join(', ')
-			if (!inPicker || !p || typeof p !== 'object') return args
+			if (!inPicker || !pauseOn() || !p || typeof p !== 'object') return args
 			seen.stickers++
 			return [{ ...p, ...STILL }, ...args.slice(1)]
 		}),
@@ -195,14 +212,49 @@ function hookLottie(exports: any) {
 		before(t[0], t[1], (args: any) => {
 			const inPicker = React.useContext(InPicker)
 			const p = args?.[0]
-			if (!inPicker || !p || typeof p !== 'object') return args
+			if (!inPicker || !pauseOn() || !p || typeof p !== 'object') return args
 			seen.lottie++
 			return [{ ...p, autoPlay: false, autoplay: false, loop: false, speed: 0, progress: 0 }, ...args.slice(1)]
 		}),
 	)
 }
 
+function Settings() {
+	const saved = storage.use() as Data | undefined
+	const [, tick] = React.useState(0)
+	React.useEffect(() => {
+		const t = setInterval(() => tick(x => x + 1), 1000)
+		return () => clearInterval(t)
+	}, [])
+	const on = saved?.animate !== false
+	return h(
+		D.Stack,
+		{ spacing: 16, style: { padding: 16 } },
+		h(
+			D.TableRowGroup,
+			{ title: 'Sticker picker' },
+			h(D.TableSwitchRow, {
+				label: 'Animated stickers',
+				subLabel: on
+					? 'On: stickers move, but load lighter so the picker stays smooth.'
+					: 'Off: stickers sit still in the picker. Hold one to see it move. Chat is not affected.',
+				value: on,
+				onValueChange: (v: boolean) => storage.set({ animate: v }),
+			}),
+		),
+		h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, 'Close and reopen the sticker picker after changing this.'),
+		h(
+			D.Text,
+			{ variant: 'text-xs/normal', color: 'text-muted' },
+			seen.rows
+				? `Picker rows: ${seen.rows} · stickers changed: ${seen.urls} · flags: ${seen.flags} · helpers: ${seen.utils || 'none'} · row: ${seen.rowShape}`
+				: 'Open the sticker picker once, then come back here to check it’s working.',
+		),
+	)
+}
+
 export default plugin({
+	SettingsComponent: Settings,
 	start() {
 		cleanups.push(getModuleWithImportedPath('modules/stickers/native/StickerPickerListRow.tsx', hookRow) as unknown as () => unknown)
 		cleanups.push(getModuleWithImportedPath('modules/stickers/native/Sticker.tsx', hookSticker) as unknown as () => unknown)
