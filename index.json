@@ -139,16 +139,29 @@
     },
     "jaxman.shopsearch": {
       "name": "Shop Search",
-      "description": "Search the Discord Shop by name instead of scrolling. Tap a result to open it in the Shop.",
+      "description": "Adds a search button to the Discord Shop so you can find items by name instead of scrolling.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.2.0"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.shopsearch@0.1.0.zip",
           "sha256": "4b6637a11ede4aab7c5f041077a8b10946b4c821492685d8a545af9be14981ad",
           "size": 2024,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.2.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.shopsearch@0.2.0.zip",
+          "sha256": "89cb903535e08633c281829bbed025ce458ffaed70227aa267686c510d9117da",
+          "size": 2624,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -185,10 +198,10 @@
     },
     "jaxman.voicechanger": {
       "name": "Voice Changer",
-      "description": "Change your voice live in calls with 15 voices, or build your own with effects. Save and share them with friends.",
+      "description": "Change your voice in calls. Pick a voice or make your own.",
       "author": "jaxman1306 (https://github.com/jaxman1306)",
       "channels": {
-        "latest": "0.21.2"
+        "latest": "0.21.3"
       },
       "versions": {
         "0.17.0": {
@@ -338,6 +351,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@0.21.2.zip",
           "sha256": "a914d92df31de0681e77427fa24be57c16e87b426764549649cb43a46e0bf60c",
           "size": 111019,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.21.3": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@0.21.3.zip",
+          "sha256": "d6dc7639027e6bc8e8250e215aa59f92e0e88c5e49bba22c54772b21419621c0",
+          "size": 110988,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
