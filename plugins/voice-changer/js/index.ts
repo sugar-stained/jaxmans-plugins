@@ -754,27 +754,57 @@ let soundboardExports: any
 
 const openMain = () => open(isIOS ? IosSheet : MainSheet, 'voice-changer')
 
+/** Our own Discord icon button, used whenever Discord's Soundboard button can't be borrowed. */
+function FallbackButton() {
+	return h(D.IconButton, {
+		icon: h(SpeakerIcon, { color: '#dcdcdf' }),
+		variant: 'secondary',
+		size: 'lg',
+		accessibilityLabel: 'Voice changer',
+		onPress: openMain,
+	})
+}
+
+/** Draws the voice button from Discord's Soundboard button, or our own if that isn't possible. */
+function renderVoiceButton(template: any, args: any[]) {
+	try {
+		if (template?.key === 'connected-soundboard') {
+			const el: any = template.render(...args)
+			if (React.isValidElement(el)) {
+				const type: any = (el as any).type
+				const isSoundboard = type === soundboardExports?.default || type?.name === 'SoundboardButton'
+				return isSoundboard ? React.cloneElement(el, { vcVoiceChanger: true }) : restyle(el)
+			}
+		}
+		// No Soundboard in this call (no permission, DM, stage...): use Discord's Soundboard button
+		// component directly if it's loaded, which falls back to our own button if it draws nothing.
+		if (typeof soundboardExports?.default === 'function') return h(soundboardExports.default, { vcVoiceChanger: true })
+	} catch {}
+	return h(FallbackButton)
+}
+
 /** Adds our button before "disconnect" and spreads the row evenly over the same width. */
-function addButton(list: any) {
-	if (!Array.isArray(list)) return list
-	const soundboard = list.find(b => b?.key === 'connected-soundboard')
-	if (!soundboard || list.some(b => b?.key === OUR_KEY)) return list
-	const ours = {
-		...soundboard,
-		key: OUR_KEY,
-		render: (...args: any[]) => {
-			const el: any = soundboard.render(...args)
-			if (!React.isValidElement(el)) return el
-			const type: any = (el as any).type
-			const isSoundboard = type === soundboardExports?.default || type?.name === 'SoundboardButton'
-			return isSoundboard ? React.cloneElement(el, { vcVoiceChanger: true }) : restyle(el)
-		},
+function addButton(list: any): any {
+	if (!Array.isArray(list)) {
+		// Some call layouts hand back an object of button lists; add the button to each list.
+		if (list && typeof list === 'object') {
+			for (const k of Object.keys(list)) {
+				const v = list[k]
+				if (Array.isArray(v) && v.some(b => typeof b?.key === 'string' && b.key.startsWith('connected-'))) list[k] = addButton(v)
+			}
+		}
+		return list
 	}
+	if (list.some(b => b?.key === OUR_KEY)) return list
+	const soundboard = list.find(b => b?.key === 'connected-soundboard')
+	const template = soundboard ?? list.find(b => b && b.key !== 'connected-disconnect' && typeof b.render === 'function') ?? list[0]
+	if (!template) return list
+	const ours = { ...template, key: OUR_KEY, render: (...args: any[]) => renderVoiceButton(soundboard, args) }
 	const out = [...list]
 	const hangup = out.findIndex(b => b?.key === 'connected-disconnect')
 	out.splice(hangup < 0 ? out.length : hangup, 0, ours)
-	const xs = list.map(b => b.x).filter((x: any) => typeof x === 'number')
-	if (xs.length === list.length) {
+	const xs = list.map(b => b?.x).filter((x: any) => typeof x === 'number')
+	if (xs.length === list.length && out.length > 1) {
 		const min = Math.min(...xs)
 		const max = Math.max(...xs)
 		for (let i = 0; i < out.length; i++) out[i] = { ...out[i], x: min + ((max - min) * i) / (out.length - 1) }
@@ -816,7 +846,18 @@ function restyle(result: any) {
 	)
 }
 
+/** Settings page: a way in that never depends on the call bar. */
+function Settings() {
+	return h(
+		ReactNative.ScrollView,
+		{ contentContainerStyle: { padding: 16, gap: 12 } },
+		h(D.Text, { variant: 'text-md/normal' }, 'In a voice call, tap the voice button in the call controls (next to hang up). You can also open it from here any time.'),
+		h(D.Button, { text: 'Open Voice Changer', variant: 'primary', size: 'lg', onPress: openMain }),
+	)
+}
+
 export default plugin({
+	SettingsComponent: Settings,
 	start() {
 		cleanups.push(
 			getModuleWithImportedPath(HOOK_PATH, (exports: any) => {
@@ -828,8 +869,12 @@ export default plugin({
 				soundboardExports = exports
 				cleanups.push(
 					instead(exports, 'default', function (this: any, args: any[], original: any) {
-						const result = original.apply(this, args)
-						return args?.[0]?.vcVoiceChanger ? restyle(result) : result
+						if (!args?.[0]?.vcVoiceChanger) return original.apply(this, args)
+						let result: any = null
+						try {
+							result = original.apply(this, args)
+						} catch {}
+						return React.isValidElement(result) ? restyle(result) : h(FallbackButton)
 					}),
 				)
 			}) as unknown as () => unknown,
