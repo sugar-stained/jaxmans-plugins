@@ -2,12 +2,16 @@
 	"format": 1,
 	"id": "jaxman.voicechanger",
 	"name": "Voice Changer",
-	"description": "Changes your mic in voice calls. Voice changer for calls: Off, Deep, Robot, Baby, High pitched, Annoying, Cave, Underwater, Walkie talkie, Demon, Alien, Glitch, Megaphone presets plus pitch, formant, distortion and volume sliders, your own shareable presets, hear yourself, and play songs into the call.",
+	"description": "Change your voice live in Discord calls from a button in the call bar. Voices: Mommy, Deep, Robot, Baby, High pitched, Annoying, plus Cave, Underwater, Walkie talkie, Demon, Alien, Glitch and Megaphone. Pitch, voice size, distortion and volume sliders, shareable presets, hear yourself, and play songs into the call.",
 	"author": "jaxman1306 (https://github.com/jaxman1306)",
-	"version": "0.17.0",
+	"version": "0.17.1",
 	"dependencies": {
-		"valenced.api": { "version": ">=1 <2" },
-		"discord": { "version": "*" }
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
 	},
 	"dist": {
 		"script": "index.js",
