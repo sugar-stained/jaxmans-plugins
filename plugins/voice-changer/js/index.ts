@@ -478,7 +478,7 @@ function IosSheet() {
 				value: mommy,
 				onValueChange: (on: boolean) => {
 					// pitch, distortion, volume, robot, flavor, formant, breath (same as Android presets)
-					const args = on ? [0, 0, 1, false, 12, 1.17, 0] : [0, 0, 1, false, 0, 0, 0]
+					const args = on ? [2.5, 0.02, 1, false, 12, 1.076, 0] : [0, 0, 1, false, 0, 0, 0]
 					try {
 						callNativeMethodSync('jaxman.voicechanger.iosSetVoice' as any, args as any)
 					} catch {}

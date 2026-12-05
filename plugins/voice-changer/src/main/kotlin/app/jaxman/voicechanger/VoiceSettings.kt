@@ -25,6 +25,7 @@ data class Preset(
     val flavor: Int = 0,
     val formant: Float = 0f, // 0 = resonances follow the pitch (classic shifter)
     val breath: Float = 0f,
+    val distortion: Float = 0f, // built-in grit, added to the distortion slider
 )
 
 val PRESETS = listOf(
@@ -42,7 +43,8 @@ val PRESETS = listOf(
     Preset("Glitch", flavor = 10),                           // 11
     Preset("Megaphone", flavor = 11),                        // 12
     // Natural female voice: pitch follows your own voice to ~255 Hz (PSOLA, keeps the throat shape), throat 17% smaller, female EQ.
-    Preset("Mommy", flavor = 12, formant = 1.17f, breath = 0f), // 13
+    // Tuned by jax: +2.5 pitch, voice 8% bigger than before (1.17 x 0.92), 2% distortion.
+    Preset("Mommy", pitch = 2.5f, flavor = 12, formant = 1.076f, distortion = 0.02f), // 13
     // Blown-out cheap mic ("funny mic"): way too loud, clipped, boomy, a bit of walkie-talkie.
     Preset("Bad mic", flavor = 13), // 14
 )
@@ -78,7 +80,7 @@ data class VoiceState(
         }
         return VoiceSettings(
             pitch = pitch,
-            distortion = distortion,
+            distortion = (base.distortion + distortion).coerceIn(0f, 1f),
             volume = volume,
             robot = base.robot || robot,
             flavor = base.flavor,
@@ -111,6 +113,15 @@ data class VoiceState(
 
         fun load(ctx: Context): VoiceState {
             val p = ctx.getSharedPreferences(PREFS, 0)
+            // Mommy now includes +2.5 pitch, 8% bigger and 2% distortion. If those exact tweaks were
+            // set on top of the old Mommy, clear them once so they aren't applied twice.
+            if (!p.getBoolean("mommyTuned", false)) {
+                val e = p.edit().putBoolean("mommyTuned", true)
+                if (p.getInt("preset", 0) == 13 && abs(p.getFloat("pitchTweak", 0f) - 2.5f) < 0.3f &&
+                    abs(p.getFloat("formantTweak", 0f) + 8f) < 1.5f && abs(p.getFloat("distortion", 0f) - 0.02f) < 0.015f
+                ) e.putFloat("pitchTweak", 0f).putFloat("formantTweak", 0f).putFloat("distortion", 0f)
+                e.apply()
+            }
             return VoiceState(
                 p.getInt("preset", 0).coerceIn(0, PRESETS.size - 1), p.getFloat("pitchTweak", 0f),
                 p.getFloat("distortion", 0f), p.getFloat("volume", 1f), p.getBoolean("robotExtra", false),
