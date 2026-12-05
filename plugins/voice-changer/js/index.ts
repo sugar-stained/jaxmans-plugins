@@ -883,16 +883,33 @@ function addButton(list: any): any {
 	const template = soundboard ?? list.find(b => b && !/disconnect/.test(b.key) && typeof b.render === 'function') ?? list[0]
 	if (!template) return list
 	const ours = { ...template, key: OUR_KEY, render: (...args: any[]) => renderVoiceButton(soundboard, args) }
-	const out = [...list]
-	const hangup = out.findIndex(b => b?.key === 'connected-disconnect')
-	out.splice(hangup < 0 ? out.length : hangup, 0, ours)
+	// Discord's visible row reads the same list (and button objects) it handed out, so the button
+	// is added to that list itself and the spacing is changed on the same objects. A copy only
+	// reached a hidden layer, which is why the button was drawn but never seen.
 	const xs = list.map(b => b?.x).filter((x: any) => typeof x === 'number')
-	if (xs.length === list.length && out.length > 1) {
-		const min = Math.min(...xs)
-		const max = Math.max(...xs)
-		for (let i = 0; i < out.length; i++) out[i] = { ...out[i], x: min + ((max - min) * i) / (out.length - 1) }
+	const spread = xs.length === list.length
+	const min = spread ? Math.min(...xs) : 0
+	const max = spread ? Math.max(...xs) : 0
+	const hangup = list.findIndex(b => b?.key === 'connected-disconnect')
+	try {
+		list.splice(hangup < 0 ? list.length : hangup, 0, ours)
+		if (spread && list.length > 1)
+			for (let i = 0; i < list.length; i++) {
+				const x = min + ((max - min) * i) / (list.length - 1)
+				try {
+					list[i].x = x
+				} catch {
+					list[i] = { ...list[i], x }
+				}
+			}
+		return list
+	} catch {
+		// Frozen list: fall back to a copy.
+		const out = list.filter(b => b?.key !== OUR_KEY)
+		out.splice(hangup < 0 ? out.length : hangup, 0, ours)
+		if (spread && out.length > 1) for (let i = 0; i < out.length; i++) out[i] = { ...out[i], x: min + ((max - min) * i) / (out.length - 1) }
+		return out
 	}
-	return out
 }
 
 /** Person speaking: head and shoulders with three lines from the mouth, at Discord's 24px icon size. */
