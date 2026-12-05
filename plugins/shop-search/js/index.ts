@@ -219,6 +219,22 @@ function patchHeart(exports: any) {
 	)
 }
 
+/** The Shop's top bar starts with the orbs balance pill; the search button goes right after it. */
+function patchPill(exports: any) {
+	const target = typeof exports?.default === 'function' ? [exports, 'default'] : exports?.default?.type ? [exports.default, 'type'] : null
+	if (!target) {
+		heartInfo = `pill: ${Object.keys(exports ?? {}).join(',')}`
+		return
+	}
+	cleanups.push(
+		after(target[0], target[1], (result: any) => {
+			if (!React.isValidElement(result)) return result
+			headerStatus = 'Search button is in the Shop top bar ✓'
+			return h(ReactNative.View, { style: { flexDirection: 'row', alignItems: 'center', gap: 8 } }, result, h(SearchButton))
+		}),
+	)
+}
+
 export default plugin({
 	SettingsComponent: Search,
 	start() {
@@ -230,7 +246,7 @@ export default plugin({
 			getModuleWithImportedPath('modules/collectibles/native/openProductDetailsActionSheet.tsx', (e: any) => {
 				openProduct = e
 			}) as unknown as () => unknown,
-			getModuleWithImportedPath('modules/collectibles/native/WishlistButton.tsx', patchHeart) as unknown as () => unknown,
+			getModuleWithImportedPath('modules/virtual_currency/native/BalanceWidgetPill.tsx', patchPill) as unknown as () => unknown,
 			getModuleWithImportedPath('modules/collectibles/native/useCollectiblesShopHeader.tsx', (e: any) => {
 				const keys = Object.keys(e ?? {}).filter(k => typeof e[k] === 'function')
 				const k = keys.includes('default') ? 'default' : keys.find(n => /header/i.test(n)) ?? keys[0]

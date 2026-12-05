@@ -4,7 +4,7 @@
 	"name": "Shop Search",
 	"description": "Adds a search button to the Discord Shop so you can find items by name instead of scrolling.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.2.2",
+	"version": "0.3.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
