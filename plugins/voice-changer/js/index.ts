@@ -769,7 +769,15 @@ function FallbackButton() {
 function renderVoiceButton(template: any, args: any[]) {
 	renderCalls++
 	try {
-		lastRendered = `args ${args.length}: ${args.map(a => (a && typeof a === 'object' ? Object.keys(a).join('/') : String(a))).join(' | ')}`
+		const desc = (v: any, d = 0): string => {
+			if (v === null || v === undefined) return String(v)
+			if (typeof v === 'function') return 'fn'
+			if (typeof v !== 'object') return String(v)
+			if (d > 2) return 'obj'
+			if ('value' in v && Object.keys(v).length < 6) return `sv(${desc(v.value, d + 1)})`
+			return `{${Object.keys(v).slice(0, 12).map(k => `${k}:${desc(v[k], d + 1)}`).join(',')}}`
+		}
+		lastRendered = `args: ${String(args[0])} | wrapperSpecs ${desc(args[1]?.wrapperSpecs)} | props ${desc(args[1]?.props)}`.slice(0, 900)
 		if (template?.key === 'connected-soundboard') {
 			const el: any = template.render(...args)
 			if (React.isValidElement(el)) {
