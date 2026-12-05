@@ -252,6 +252,59 @@ function hookTopBarPiece(name: string, place: 'after' | 'before', skip?: (props:
 }
 let owner: string | null = null
 
+/**
+ * Only the Shop: Discord builds the Shop's top bar (orbs, heart, menu) as the screen's headerRight,
+ * set through the Shop screen's own navigation. So the search button is added to whatever
+ * headerRight that navigation gets, which never touches profiles or anywhere else.
+ */
+const hookedNavs = new WeakSet<object>()
+function addSearchToHeaderRight(orig: any) {
+	if (orig?.__shopSearch) return orig
+	const wrapped = (props: any) =>
+		h(
+			ReactNative.View,
+			{ style: { flexDirection: 'row', alignItems: 'center', gap: 8 } },
+			h(SearchButton, { key: 'shop-search' }),
+			typeof orig === 'function' ? orig(props) : orig ?? null,
+		)
+	wrapped.__shopSearch = true
+	return wrapped
+}
+function hookNav(nav: any) {
+	if (!nav || typeof nav.setOptions !== 'function' || hookedNavs.has(nav)) return
+	hookedNavs.add(nav)
+	const orig = nav.setOptions
+	try {
+		nav.setOptions = function (opts: any) {
+			if (opts && typeof opts === 'object') {
+				seen['shop options'] = Object.keys(opts).join('/') || 'empty'
+				if ('headerRight' in opts) {
+					opts = { ...opts, headerRight: addSearchToHeaderRight(opts.headerRight) }
+					headerStatus = 'Search button is in the Shop top bar ✓'
+				}
+			}
+			return orig.call(this, opts)
+		}
+	} catch (e) {
+		seen['shop nav'] = `locked (${String(e).slice(0, 40)})`
+	}
+}
+function hookShopScreen(exports: any) {
+	const target = typeof exports?.default === 'function' ? [exports, 'default'] : exports?.default?.type ? [exports.default, 'type'] : null
+	seen['shop screen'] = target ? 'loaded' : `odd exports: ${Object.keys(exports ?? {}).join(',')}`
+	if (!target) return
+	cleanups.push(
+		before(target[0], target[1], (args: any) => {
+			const props = args?.[0]
+			if (props?.navigation) {
+				seen['shop screen'] = 'open'
+				hookNav(props.navigation)
+			} else seen['shop screen'] = `no navigation (${Object.keys(props ?? {}).join(',')})`
+			return args
+		}),
+	)
+}
+
 export default plugin({
 	SettingsComponent: Search,
 	start() {
@@ -263,7 +316,7 @@ export default plugin({
 			getModuleWithImportedPath('modules/collectibles/native/openProductDetailsActionSheet.tsx', (e: any) => {
 				openProduct = e
 			}) as unknown as () => unknown,
-			getModuleWithImportedPath('modules/virtual_currency/native/BalanceWidgetPillButton.tsx', hookTopBarPiece('orbs button', 'after')) as unknown as () => unknown,
+			getModuleWithImportedPath('modules/user_settings/shop/native/CollectiblesShopScreen.tsx', hookShopScreen) as unknown as () => unknown,
 
 
 			getModuleWithImportedPath('modules/collectibles/native/useCollectiblesShopHeader.tsx', (e: any) => {
