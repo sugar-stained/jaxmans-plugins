@@ -83,6 +83,12 @@ function openViaShopLink(item: Item): boolean {
 			} catch {}
 		}
 	}
+	// Last resort: hand Discord its own Shop link, which it opens in the app.
+	try {
+		ReactNative.Linking.openURL(`discord://-/shop#itemSkuId=${sku}`)
+		status = 'Opened through a Shop link.'
+		return true
+	} catch {}
 	return false
 }
 
@@ -137,7 +143,6 @@ function Search({ inSheet = false }: { inSheet?: boolean } = {}) {
 			inSheet ? h(D.BottomSheetTitleHeader, { title: 'Search the Shop' }) : null,
 			h(D.TextInput, {
 				placeholder: 'Search the Shop (name, category, type)',
-				autoFocus: inSheet,
 				value: q,
 				onChange: setQ,
 				isClearable: true,
