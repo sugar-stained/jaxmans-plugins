@@ -37,5 +37,9 @@ Hold any message and tap **Translate** to read it in your language (pick the lan
 
 Search the Discord Shop by name, category or type instead of scrolling. Tap a result to open Discord's own item page.
 
+## Smooth Stickers
+
+Stops the sticker picker from lagging when you have lots of animated stickers. They sit still in the picker (hold one to see it move) and still animate everywhere else. You can turn it off in the plugin settings.
+
 ## License
 GPL-3.0
