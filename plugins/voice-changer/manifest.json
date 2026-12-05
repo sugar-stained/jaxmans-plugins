@@ -2,9 +2,9 @@
 	"format": 1,
 	"id": "jaxman.voicechanger",
 	"name": "Voice Changer",
-	"description": "Change your voice live in calls with 15 voices, or build your own with effects. Save and share them with friends.",
+	"description": "Change your voice in calls. Pick a voice or make your own.",
 	"author": "jaxman1306 (https://github.com/jaxman1306)",
-	"version": "0.21.2",
+	"version": "0.21.3",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

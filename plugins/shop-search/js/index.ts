@@ -4,9 +4,13 @@
  * is bought or changed by the plugin. JavaScript and Discord components only (Android and iOS).
  */
 
+import { ActionSheetActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
+import { BottomSheet } from '@valenced/externals/gorhom'
+import { after } from '@valenced/patcher'
 import { React, ReactNative } from '@valenced/react'
+import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 
 const h = React.createElement as any
 const D: any = Design
@@ -82,7 +86,7 @@ function open(item: Item) {
 	}
 }
 
-function Search() {
+function Search({ inSheet = false }: { inSheet?: boolean } = {}) {
 	const [q, setQ] = React.useState('')
 	const [, tick] = React.useState(0)
 	React.useEffect(() => {
@@ -99,14 +103,17 @@ function Search() {
 			})
 		: items
 	const shown = results.slice(0, 80)
+	const Scroll: any = inSheet ? ((BottomSheet as any)?.BottomSheetScrollView ?? ReactNative.ScrollView) : ReactNative.ScrollView
 	return h(
-		ReactNative.ScrollView,
+		Scroll,
 		{ contentContainerStyle: { padding: 16, paddingBottom: 48 }, keyboardShouldPersistTaps: 'handled' },
 		h(
 			D.Stack,
 			{ spacing: 16 },
+			inSheet ? h(D.BottomSheetTitleHeader, { title: 'Search the Shop' }) : null,
 			h(D.TextInput, {
 				placeholder: 'Search the Shop (name, category, type)',
+				autoFocus: inSheet,
 				value: q,
 				onChange: setQ,
 				isClearable: true,
@@ -131,9 +138,52 @@ function Search() {
 			results.length > shown.length
 				? h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, `Showing the first ${shown.length}. Type more to narrow it down.`)
 				: null,
-			h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Status: ${status}`),
+			h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Status: ${status}${headerStatus ? ` · ${headerStatus}` : ''}`),
 		),
 	)
+}
+
+function SearchSheet() {
+	return h(D.ActionSheet, { scrollable: true, startExpanded: true }, h(Search, { inSheet: true }))
+}
+
+const openSearch = () =>
+	(ActionSheetActionCreators as any).openLazy(Promise.resolve({ default: SearchSheet }), 'shop-search', {}, 'stack')
+
+/** Discord's own icon button with Discord's magnifying glass, same style as the Shop's heart button. */
+function SearchButton() {
+	const Icon: any = lookupGeneratedIconComponent('MagnifyingGlassIcon') ?? lookupGeneratedIconComponent('SearchIcon')
+	return h(D.IconButton, {
+		icon: Icon ? h(Icon, {}) : undefined,
+		variant: 'secondary',
+		size: 'md',
+		accessibilityLabel: 'Search the Shop',
+		onPress: openSearch,
+	})
+}
+
+let headerStatus = ''
+
+/** Puts the search button in front of whatever the Shop shows on the right of its top bar. */
+function patchHeader(result: any) {
+	if (!result || typeof result !== 'object') return result
+	const key = ['headerRight', 'trailing', 'right'].find(k => typeof result[k] === 'function' || React.isValidElement(result[k]))
+	if (!key) {
+		headerStatus = `Shop header looks different: ${Object.keys(result).join(', ')}`
+		return result
+	}
+	const original = result[key]
+	headerStatus = 'Search button is in the Shop ✓'
+	return {
+		...result,
+		[key]: (...args: any[]) =>
+			h(
+				ReactNative.View,
+				{ style: { flexDirection: 'row', alignItems: 'center', gap: 8 } },
+				h(SearchButton),
+				typeof original === 'function' ? original(...args) : original,
+			),
+	}
 }
 
 export default plugin({
@@ -146,6 +196,12 @@ export default plugin({
 			}) as unknown as () => unknown,
 			getModuleWithImportedPath('modules/collectibles/native/openProductDetailsActionSheet.tsx', (e: any) => {
 				openProduct = e
+			}) as unknown as () => unknown,
+			getModuleWithImportedPath('modules/collectibles/native/useCollectiblesShopHeader.tsx', (e: any) => {
+				const keys = Object.keys(e ?? {}).filter(k => typeof e[k] === 'function')
+				const k = keys.includes('default') ? 'default' : keys.find(n => /header/i.test(n)) ?? keys[0]
+				if (k) cleanups.push(after(e, k, patchHeader))
+				else headerStatus = 'Shop header code not found'
 			}) as unknown as () => unknown,
 		)
 	},
