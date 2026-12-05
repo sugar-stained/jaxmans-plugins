@@ -264,9 +264,8 @@ export default plugin({
 				openProduct = e
 			}) as unknown as () => unknown,
 			getModuleWithImportedPath('modules/virtual_currency/native/BalanceWidgetPillButton.tsx', hookTopBarPiece('orbs button', 'after')) as unknown as () => unknown,
-			getModuleWithImportedPath('modules/virtual_currency/native/BalanceWidgetPill.tsx', hookTopBarPiece('orbs pill', 'after')) as unknown as () => unknown,
-			getModuleWithImportedPath('modules/virtual_currency/native/BalanceWidgetMenu.tsx', hookTopBarPiece('menu', 'before')) as unknown as () => unknown,
-			getModuleWithImportedPath('modules/collectibles/native/WishlistButton.tsx', hookTopBarPiece('heart', 'before', (p: any) => !!(p.selectedProduct || p.product))) as unknown as () => unknown,
+
+
 			getModuleWithImportedPath('modules/collectibles/native/useCollectiblesShopHeader.tsx', (e: any) => {
 				const keys = Object.keys(e ?? {}).filter(k => typeof e[k] === 'function')
 				const k = keys.includes('default') ? 'default' : keys.find(n => /header/i.test(n)) ?? keys[0]
