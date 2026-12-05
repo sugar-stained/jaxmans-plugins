@@ -142,7 +142,7 @@
       "description": "Adds a search button to the Discord Shop so you can find items by name instead of scrolling.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.3.2"
+        "latest": "0.3.3"
       },
       "versions": {
         "0.1.0": {
@@ -227,6 +227,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.shopsearch@0.3.2.zip",
           "sha256": "d71f07c00af4f73163110b1a921fc15a464758cdc414218e58d9ae96d4ca2bb6",
           "size": 2999,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.3.3": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.shopsearch@0.3.3.zip",
+          "sha256": "332f99c3a763ce8a1755e87fb492059884cd0067b2e4c446f1538082bc1dddd0",
+          "size": 2998,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
