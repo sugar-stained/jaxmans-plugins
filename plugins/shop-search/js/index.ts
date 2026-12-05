@@ -92,13 +92,55 @@ function openViaShopLink(item: Item): boolean {
 	return false
 }
 
+let shopNav: any = null
+let openerCalledAt = 0
+
+/**
+ * Discord only loads its item sheet the first time something opens an item. The Shop screen can
+ * open an item by itself when it's given one to show (that's how Shop links work), so the item is
+ * handed to the open Shop screen. That makes Discord load its sheet and show the item, with no
+ * need to tap a Shop item first.
+ */
+function openThroughShopScreen(item: Item) {
+	const sku = item.product?.skuId ?? item.product?.sku_id
+	const askedAt = Date.now()
+	if (shopNav && sku) {
+		try {
+			shopNav.setParams({ initialProductSkuId: sku, productSkuId: sku, itemSkuId: sku, skuId: sku })
+		} catch {}
+	}
+	setTimeout(() => {
+		// The Shop screen showed it itself.
+		if (openerCalledAt >= askedAt) return finishShopParam()
+		// The sheet got loaded but nothing opened it yet, so open it the normal way.
+		if (openerFn()) {
+			open(item)
+			return finishShopParam()
+		}
+		finishShopParam()
+		if (!openViaShopLink(item)) status = `Couldn’t open items yet (shop screen ${shopNav ? 'found' : 'not found'}).`
+	}, 700)
+}
+function finishShopParam() {
+	// Clear it again so the same item can be opened a second time.
+	setTimeout(() => {
+		try {
+			shopNav?.setParams({ initialProductSkuId: undefined, productSkuId: undefined, itemSkuId: undefined, skuId: undefined })
+		} catch {}
+	}, 1500)
+}
+function openerFn(): any {
+	const fn = typeof openProduct === 'function' ? openProduct : openProduct?.default ?? openProduct?.openProductDetailsActionSheet
+	return typeof fn === 'function' ? fn : null
+}
+
 function open(item: Item) {
 	const fn = typeof openProduct === 'function' ? openProduct : openProduct?.default ?? openProduct?.openProductDetailsActionSheet
 	if (typeof fn !== 'function') {
 		try {
 			;(ActionSheetActionCreators as any).hideActionSheet?.('shop-search')
 		} catch {}
-		if (!openViaShopLink(item)) status = `Couldn’t open items yet (link handlers: ${Object.keys(linkHandlers).join(', ') || 'none loaded'}).`
+		openThroughShopScreen(item)
 		return
 	}
 	const attempts = [
@@ -335,6 +377,8 @@ function hookShopScreen(exports: any) {
 			if (props?.navigation) {
 				seen['shop screen'] = 'open'
 				hookNav(props.navigation)
+				shopNav = props.navigation
+				seen['shop params'] = Object.keys(props.route?.params ?? {}).join('/') || 'none'
 			} else seen['shop screen'] = `no navigation (${Object.keys(props ?? {}).join(',')})`
 			return args
 		}),
@@ -356,6 +400,14 @@ export default plugin({
 			),
 			getModuleWithImportedPath('modules/collectibles/native/openProductDetailsActionSheet.tsx', (e: any) => {
 				openProduct = e
+				const key = typeof e?.default === 'function' ? 'default' : typeof e?.openProductDetailsActionSheet === 'function' ? 'openProductDetailsActionSheet' : null
+				if (key)
+					cleanups.push(
+						before(e, key, (args: any) => {
+							openerCalledAt = Date.now()
+							return args
+						}),
+					)
 			}) as unknown as () => unknown,
 			getModuleWithImportedPath('modules/user_settings/shop/native/CollectiblesShopScreen.tsx', hookShopScreen) as unknown as () => unknown,
 
