@@ -767,6 +767,7 @@ function FallbackButton() {
 
 /** Draws the voice button from Discord's Soundboard button, or our own if that isn't possible. */
 function renderVoiceButton(template: any, args: any[]) {
+	renderCalls++
 	try {
 		if (template?.key === 'connected-soundboard') {
 			const el: any = template.render(...args)
@@ -790,6 +791,17 @@ const isType = (el: any, name: string) => {
 	const t = name === 'soundboard' ? soundboardExports?.default : buttonTypes[name]
 	return !!t && (el?.type === t || el?.type?.type === t)
 }
+let renderCalls = 0
+let lastTree = ''
+const typeName = (t: any): string => (typeof t === 'string' ? t : t?.displayName ?? t?.name ?? t?.type?.displayName ?? t?.type?.name ?? t?.render?.name ?? '?')
+function describe(el: any, depth = 0): string {
+	if (!React.isValidElement(el) || depth > 4) return ''
+	const kids: any[] = React.Children.toArray((el.props as any).children)
+	const inner = kids.map(k => describe(k, depth + 1)).filter(Boolean).join(' ')
+	const key = typeof el.key === 'string' ? `#${el.key.replace(/^\.\$/, '')}` : ''
+	return `${typeName(el.type)}${key}${inner ? `(${inner})` : ''}`
+}
+const keyOf = (el: any) => (typeof el?.key === 'string' ? el.key.replace(/^\.\$/, '') : '')
 const isOurs = (el: any) => !!el?.props?.vcVoiceChanger || (typeof el?.key === 'string' && el.key.includes('voicechanger'))
 
 /**
@@ -802,13 +814,22 @@ function insertIntoRow(el: any, depth = 0): any {
 	const kids: any[] = React.Children.toArray((el.props as any).children)
 	if (!kids.length) return null
 	const known = ['soundboard', 'mic', 'screenshare', 'video', 'disconnect']
-	if (kids.some(k => known.some(n => isType(k, n)))) {
+	const keyed = (k: any) => keyOf(k).startsWith('connected-')
+	if (kids.some(k => keyed(k) || known.some(n => isType(k, n)))) {
 		// Not on the "Join Voice" bar: that row only has the mic and chat buttons.
-		if (!kids.some(k => ['soundboard', 'screenshare', 'video', 'disconnect'].some(n => isType(k, n)))) return null
-		if (kids.some(isOurs)) return el
-		const sb = kids.findIndex(k => isType(k, 'soundboard'))
-		const ours = sb >= 0 ? React.cloneElement(kids[sb], { key: 'vc-voicechanger', vcVoiceChanger: true }) : h(FallbackButton, { key: 'vc-voicechanger' })
-		const hang = kids.findIndex(k => isType(k, 'disconnect'))
+		if (!kids.some(k => /soundboard|screenshare|video|disconnect/.test(keyOf(k)) || ['soundboard', 'screenshare', 'video', 'disconnect'].some(n => isType(k, n)))) return null
+		if (kids.some(isOurs) || kids.some(k => keyOf(k) === OUR_KEY)) return el
+		const sb = kids.findIndex(k => isType(k, 'soundboard') || keyOf(k) === 'connected-soundboard')
+		let ours: any
+		if (sb >= 0 && isType(kids[sb], 'soundboard')) ours = React.cloneElement(kids[sb], { key: OUR_KEY, vcVoiceChanger: true })
+		else if (sb >= 0) {
+			// A wrapper drawing the Soundboard entry: give it our entry instead.
+			const props: any = { key: OUR_KEY }
+			for (const [p, v] of Object.entries(kids[sb].props ?? {}))
+				if ((v as any)?.key === 'connected-soundboard') props[p] = { ...(v as any), key: OUR_KEY, render: (...a: any[]) => renderVoiceButton(v, a) }
+			ours = Object.keys(props).length > 1 ? React.cloneElement(kids[sb], props) : h(FallbackButton, { key: OUR_KEY })
+		} else ours = h(FallbackButton, { key: OUR_KEY })
+		const hang = kids.findIndex(k => isType(k, 'disconnect') || /disconnect/.test(keyOf(k)))
 		const at = sb >= 0 ? sb + 1 : hang >= 0 ? hang : kids.length
 		const out = [...kids]
 		out.splice(at, 0, ours)
@@ -901,7 +922,7 @@ function Settings() {
 		{ contentContainerStyle: { padding: 16, gap: 12 } },
 		h(D.Text, { variant: 'text-md/normal' }, 'In a voice call, tap the voice button in the call controls (next to hang up). You can also open it from here any time.'),
 		h(D.Button, { text: 'Open Voice Changer', variant: 'primary', size: 'lg', onPress: openMain }),
-		h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Call buttons last seen: ${lastKeys || 'none yet (join a call first)'}`),
+		h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Call buttons last seen: ${lastKeys || 'none yet (join a call first)'} · voice button drawn ${renderCalls}× · row: ${lastTree || 'not seen'}`),
 	)
 }
 
@@ -932,6 +953,7 @@ export default plugin({
 				cleanups.push(
 					after(e, key, (result: any) => {
 						try {
+							lastTree = describe(result).slice(0, 600)
 							return insertIntoRow(result) ?? result
 						} catch {
 							return result
