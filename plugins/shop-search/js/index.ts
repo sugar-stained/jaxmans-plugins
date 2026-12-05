@@ -159,7 +159,7 @@ function SearchButton() {
 	return h(D.IconButton, {
 		icon: Icon ? h(Icon, {}) : undefined,
 		variant: 'secondary',
-		size: 'md',
+		size: 'sm',
 		accessibilityLabel: 'Search the Shop',
 		onPress: openSearch,
 	})
