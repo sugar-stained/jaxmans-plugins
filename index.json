@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Jaxman's Plugins",
-  "description": "Voice Changer, Custom Home Icon, Recent Activity and Birthdays for Valenced.",
+  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Translate and Shop Search for Valenced.",
   "plugins": {
     "jaxman.birthdays": {
       "name": "Birthdays",
@@ -126,6 +126,52 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.recentactivity@0.1.0.zip",
           "sha256": "72ea9891955338a996cbc26ee1d0dd08b8d1cbbc9fb2fbd002360dee9a5c69fc",
           "size": 1441,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "jaxman.shopsearch": {
+      "name": "Shop Search",
+      "description": "Search the Discord Shop by name instead of scrolling. Tap a result to open it in the Shop.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.shopsearch@0.1.0.zip",
+          "sha256": "4b6637a11ede4aab7c5f041077a8b10946b4c821492685d8a545af9be14981ad",
+          "size": 2024,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "jaxman.translate": {
+      "name": "Translate",
+      "description": "Hold any message and tap Translate to read it in your language. Only the message you pick is sent to Google Translate.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.translate@0.1.0.zip",
+          "sha256": "1fe1993b158676ff4e075d60dcd400239071392d1ebf87125da693134dc21d16",
+          "size": 2630,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
