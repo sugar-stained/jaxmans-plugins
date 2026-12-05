@@ -29,5 +29,13 @@ Shows the PC-style Recent Activity cards on profiles: games and music, how long 
 
 Save your friends' birthdays (pick them from your friends list) and get a reminder inside Discord on the day. Stored only on your phone.
 
+## Translate
+
+Hold any message and tap **Translate** to read it in your language (pick the language in the plugin's settings). Only the message you tap is sent to Google Translate.
+
+## Shop Search
+
+Search the Discord Shop by name, category or type instead of scrolling. Tap a result to open Discord's own item page.
+
 ## License
 GPL-3.0

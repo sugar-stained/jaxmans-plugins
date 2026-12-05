@@ -22,6 +22,26 @@
       "note": "Friends' birthdays with a reminder on the day."
     },
     {
+      "title": "Voice builder",
+      "status": "done",
+      "note": "Mix 8 effects plus bass and treble into your own voice, share it with a code."
+    },
+    {
+      "title": "Translate",
+      "status": "done",
+      "note": "Translate any message from the long-press menu."
+    },
+    {
+      "title": "Shop Search",
+      "status": "done",
+      "note": "Search the Discord Shop instead of scrolling."
+    },
+    {
+      "title": "Sound like a clip",
+      "status": "planned",
+      "note": "AI voice from a recording (with permission), after the on-device AI voice."
+    },
+    {
       "title": "Bad mic voice",
       "status": "done",
       "note": "Blown-out \"funny mic\" with a bit of walkie-talkie."

@@ -1,0 +1,15 @@
+{
+	"format": 1,
+	"id": "jaxman.shopsearch",
+	"name": "Shop Search",
+	"description": "Search the Discord Shop by name instead of scrolling. Tap a result to open it in the Shop.",
+	"author": "jaxman1306 (https://github.com/sugar-stained)",
+	"version": "0.1.0",
+	"dependencies": {
+		"valenced.api": { "version": ">=1 <2" },
+		"discord": { "version": "*" }
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}
