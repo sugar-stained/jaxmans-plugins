@@ -42,7 +42,7 @@ val PRESETS = listOf(
     Preset("Glitch", flavor = 10),                           // 11
     Preset("Megaphone", flavor = 11),                        // 12
     // Natural female voice: pitch follows your own voice to ~255 Hz (PSOLA, keeps the throat shape), throat 17% smaller, female EQ.
-    Preset("Mommy", flavor = 12, formant = 1.17f, breath = 0.15f), // 13
+    Preset("Mommy", flavor = 12, formant = 1.17f, breath = 0f), // 13
     // Blown-out cheap mic ("funny mic"): way too loud, clipped, boomy, a bit of walkie-talkie.
     Preset("Bad mic", flavor = 13), // 14
 )

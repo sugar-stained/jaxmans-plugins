@@ -387,9 +387,14 @@ static inline float voice_run(Voice *v, int c, float x) {
     float y = x;
 
     int mommy = v->p.flavor == FLAVOR_MOMMY;
-    if (mommy) y = psola_run(&ch->psola, y);
+    if (mommy) {
+        // Mommy's throat shaping happens inside PSOLA (squeezed grains), not in the FFT shifter,
+        // which added a faint robotic static.
+        ch->psola.formant = v->p.formant > 0.01f ? v->p.formant : 1.0f;
+        y = psola_run(&ch->psola, y);
+    }
     else if (fabsf(v->p.pitch) > 0.05f || voice_tracks_pitch(v)) y = ps_run(&ch->pitch, y, v->ratio);
-    if (v->p.formant > 0.01f) {
+    if (v->p.formant > 0.01f && !mommy) {
         // The classic shifter scales the resonances by `ratio` too, so correct to the target.
         // PSOLA keeps them, so Mommy's warp is the target itself.
         float warp = mommy ? v->p.formant : v->p.formant / v->ratio;

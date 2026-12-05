@@ -1,6 +1,6 @@
 // Formant shifter: moves a voice's resonances (how big the throat sounds) without changing pitch.
 //
-// Short-time FFT, 1024 points, hop 256 (75% overlap, Hann windows). For each frame:
+// Short-time FFT, 1024 points, hop FM_HOP (Hann windows). For each frame:
 //   1. spectral envelope = cepstrally smoothed log magnitude
 //   2. warp the envelope along frequency by `factor` (>1 = smaller, brighter vocal tract)
 //   3. multiply each bin by exp(warped - original), keeping phase
@@ -13,8 +13,15 @@
 #include <string.h>
 
 #define FM_N 1024
-#define FM_HOP 256
-#define FM_LIFTER 30
+#ifndef FM_HOP
+#define FM_HOP 128        // 87.5% overlap: smoother than 75%, less roughness on held notes
+#endif
+#ifndef FM_LIFTER
+#define FM_LIFTER 30      // envelope detail (lower = smoother but weaker shift)
+#endif
+#ifndef FM_SMOOTH
+#define FM_SMOOTH 0.6f    // how much of the previous frame gains to keep (0 = none)
+#endif
 
 typedef struct { float re, im; } Cpx;
 
@@ -64,6 +71,8 @@ typedef struct {
     Cpx spec[FM_N];
     Cpx tmp[FM_N];
     float env[FM_N / 2 + 1];
+    float gain[FM_N / 2 + 1];   // per-bin gains, smoothed over time
+    int primed;
 } Formant;
 
 static void fm_reset(Formant *f) {
@@ -104,13 +113,17 @@ static void fm_frame(Formant *f, float factor) {
         }
         float g = expf(warped - f->env[k]);
         if (g > 16.f) g = 16.f; else if (g < 0.06f) g = 0.06f;
+        // Gains that jump from frame to frame roughen the harmonics (heard as static); ease them.
+        g = f->primed ? f->gain[k] + (g - f->gain[k]) * (1.0f - FM_SMOOTH) : g;
+        f->gain[k] = g;
         f->spec[k].re *= g; f->spec[k].im *= g;
         if (k > 0 && k < half) { f->spec[n - k].re *= g; f->spec[n - k].im *= g; }
     }
 
+    f->primed = 1;
     fm_fft(f->spec, 1);
-    // Hann analysis + synthesis at 75% overlap sums to 1.5.
-    const float norm = 1.0f / ((float)n * 1.5f);
+    // Hann analysis + synthesis windows overlapped every FM_HOP samples sum to 0.375 * N / FM_HOP.
+    const float norm = 1.0f / ((float)n * (0.375f * (float)n / (float)FM_HOP));
     for (int i = 0; i < n; i++) f->accum[i] += g_fmWin[i] * f->spec[i].re * norm;
     memcpy(f->outFifo, f->accum, FM_HOP * sizeof(float));
     memmove(f->accum, f->accum + FM_HOP, (2 * FM_N - FM_HOP) * sizeof(float));

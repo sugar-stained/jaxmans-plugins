@@ -36,6 +36,7 @@ typedef struct {
     double synth;                // next synthesis mark (output time, same clock as input)
     float period;                // current input period in samples (voiced) or unvoiced grain size
     float ratio;                 // pitch ratio for voiced audio
+    float formant;               // >1 squeezes each grain: smaller throat, no FFT (so no static)
     int voiced;
     int rate;
 } Psola;
@@ -48,6 +49,7 @@ static void psola_reset(Psola *p, int rate) {
     p->latency = (long)(2.4f * maxT) + 16 + p->look;
     p->period = rate * PSOLA_UNVOICED_MS / 1000.0f;
     p->ratio = 1.0f;
+    p->formant = 1.0f;
     p->nextMark = p->latency / 2;
     p->synth = (double)p->latency / 2;
 }
@@ -68,6 +70,12 @@ static void psola_set(Psola *p, int voiced, float periodSamples, float ratio) {
 
 static inline float psola_in(const Psola *p, long i) { return p->in[i & PSOLA_MASK]; }
 
+/** Smooth (Catmull-Rom) read between samples: squeezing grains with plain linear reads adds hiss. */
+static inline float psola_read(const Psola *p, long i0, float f) {
+    float y0 = psola_in(p, i0 - 1), y1 = psola_in(p, i0), y2 = psola_in(p, i0 + 1), y3 = psola_in(p, i0 + 2);
+    return y1 + 0.5f * f * (y2 - y0 + f * (2.0f * y0 - 5.0f * y1 + 4.0f * y2 - y3 + f * (3.0f * (y1 - y2) + y3 - y0)));
+}
+
 /**
  * Lays one Hann grain of half-width T onto output position s. The grain is a blend of the grains
  * around analysis marks a and b (weight wb for b), so consecutive output pulses change smoothly
@@ -75,20 +83,33 @@ static inline float psola_in(const Psola *p, long i) { return p->in[i & PSOLA_MA
  * real pitch, is what leaves a low "alien" buzz under a raised voice.
  */
 static void psola_grain(Psola *p, long a, long b, float wb, double s, float T) {
-    int half = (int)T;
+    // Squeezing a grain in time by F moves the throat resonances up by F without touching pitch
+    // (that comes from grain spacing). The grain gets shorter, so its half-width is T / F.
+    float F = p->voiced ? p->formant : 1.0f;
+    float halfF = T / F;
+#ifndef PSOLA_NARROW
+#define PSOLA_NARROW 0
+#endif
+    // Keep each squeezed grain to about one output period each side, so the echo of the previous
+    // pulse (which squeezing moves off the beat) is mostly windowed out.
+    if (PSOLA_NARROW && p->voiced && F > 1.001f) {
+        float outT = T / (p->ratio > 1.0f ? p->ratio : 1.0f);
+        if (halfF > outT * 1.15f) halfF = outT * 1.15f;
+    }
+    int half = (int)halfF;
     if (half < 4) return;
     long s0 = (long)floor(s);
     float frac = (float)(s - (double)s0);
     for (int k = -half; k <= half; k++) {
         float w = 0.5f + 0.5f * cosf((float)M_PI * (float)k / (float)(half + 1));
-        // Sub-sample placement: read the source at k - frac so the grain lands exactly on s.
-        float pos = (float)k - frac;
+        // Sub-sample placement: read the source at (k - frac) * F so the grain lands exactly on s.
+        float pos = ((float)k - frac) * F;
         long i0 = a + (long)floorf(pos);
         float f = pos - floorf(pos);
-        float x = psola_in(p, i0) + (psola_in(p, i0 + 1) - psola_in(p, i0)) * f;
+        float x = psola_read(p, i0, f);
         if (wb > 0.001f) {
             long j0 = b + (long)floorf(pos);
-            float xb = psola_in(p, j0) + (psola_in(p, j0 + 1) - psola_in(p, j0)) * f;
+            float xb = psola_read(p, j0, f);
             x += (xb - x) * wb;
         }
         long o = (s0 + k) & PSOLA_MASK;
