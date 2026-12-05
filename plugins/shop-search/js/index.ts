@@ -141,7 +141,7 @@ function Search({ inSheet = false }: { inSheet?: boolean } = {}) {
 			results.length > shown.length
 				? h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, `Showing the first ${shown.length}. Type more to narrow it down.`)
 				: null,
-			h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Status: ${status}${headerStatus ? ` · ${headerStatus}` : ''}${heartInfo ? ` · ${heartInfo}` : ''}`),
+			h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Status: ${status}${headerStatus ? ` · ${headerStatus}` : ''}${heartInfo ? ` · ${heartInfo}` : ''} · top bar: ${Object.entries(seen).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing loaded'}`),
 		),
 	)
 }
@@ -219,21 +219,38 @@ function patchHeart(exports: any) {
 	)
 }
 
-/** The Shop's top bar starts with the orbs balance pill; the search button goes right after it. */
-function patchPill(exports: any) {
-	const target = typeof exports?.default === 'function' ? [exports, 'default'] : exports?.default?.type ? [exports.default, 'type'] : null
-	if (!target) {
-		heartInfo = `pill: ${Object.keys(exports ?? {}).join(',')}`
-		return
+/** Which top-bar pieces loaded and drew, for the status line. */
+const seen: Record<string, string> = {}
+
+/**
+ * The Shop's top bar is orbs pill, heart, menu. Discord has moved these between components across
+ * versions, so every candidate is hooked; the search button goes after the first one that draws
+ * (preferring the orbs pill), and only once per screen.
+ */
+function hookTopBarPiece(name: string, place: 'after' | 'before', skip?: (props: any) => boolean) {
+	return (exports: any) => {
+		const target = typeof exports?.default === 'function' ? [exports, 'default'] : exports?.default?.type ? [exports.default, 'type'] : null
+		seen[name] = target ? 'loaded' : `odd exports: ${Object.keys(exports ?? {}).join(',')}`
+		if (!target) return
+		let props: any = null
+		cleanups.push(
+			before(target[0], target[1], (args: any) => {
+				props = args?.[0] ?? null
+				return args
+			}),
+			after(target[0], target[1], (result: any) => {
+				seen[name] = 'drawn'
+				if (!React.isValidElement(result) || (skip && skip(props ?? {}))) return result
+				if (owner && owner !== name) return result
+				owner = name
+				headerStatus = `Search button is in the Shop top bar (next to ${name}) ✓`
+				const parts = place === 'after' ? [result, h(SearchButton, { key: 'shop-search' })] : [h(SearchButton, { key: 'shop-search' }), result]
+				return h(ReactNative.View, { style: { flexDirection: 'row', alignItems: 'center', gap: 8 } }, ...parts)
+			}),
+		)
 	}
-	cleanups.push(
-		after(target[0], target[1], (result: any) => {
-			if (!React.isValidElement(result)) return result
-			headerStatus = 'Search button is in the Shop top bar ✓'
-			return h(ReactNative.View, { style: { flexDirection: 'row', alignItems: 'center', gap: 8 } }, result, h(SearchButton))
-		}),
-	)
 }
+let owner: string | null = null
 
 export default plugin({
 	SettingsComponent: Search,
@@ -246,7 +263,10 @@ export default plugin({
 			getModuleWithImportedPath('modules/collectibles/native/openProductDetailsActionSheet.tsx', (e: any) => {
 				openProduct = e
 			}) as unknown as () => unknown,
-			getModuleWithImportedPath('modules/virtual_currency/native/BalanceWidgetPill.tsx', patchPill) as unknown as () => unknown,
+			getModuleWithImportedPath('modules/virtual_currency/native/BalanceWidgetPillButton.tsx', hookTopBarPiece('orbs button', 'after')) as unknown as () => unknown,
+			getModuleWithImportedPath('modules/virtual_currency/native/BalanceWidgetPill.tsx', hookTopBarPiece('orbs pill', 'after')) as unknown as () => unknown,
+			getModuleWithImportedPath('modules/virtual_currency/native/BalanceWidgetMenu.tsx', hookTopBarPiece('menu', 'before')) as unknown as () => unknown,
+			getModuleWithImportedPath('modules/collectibles/native/WishlistButton.tsx', hookTopBarPiece('heart', 'before', (p: any) => !!(p.selectedProduct || p.product))) as unknown as () => unknown,
 			getModuleWithImportedPath('modules/collectibles/native/useCollectiblesShopHeader.tsx', (e: any) => {
 				const keys = Object.keys(e ?? {}).filter(k => typeof e[k] === 'function')
 				const k = keys.includes('default') ? 'default' : keys.find(n => /header/i.test(n)) ?? keys[0]
