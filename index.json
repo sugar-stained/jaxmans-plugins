@@ -142,7 +142,7 @@
       "description": "Change your voice live in Discord calls from a button in the call bar. Voices: Mommy, Bad mic, Deep, Robot, Baby, High pitched, Annoying, plus Cave, Underwater, Walkie talkie, Demon, Alien, Glitch and Megaphone. Pitch, voice size, distortion and volume sliders, shareable presets, hear yourself, and play songs into the call.",
       "author": "jaxman1306 (https://github.com/jaxman1306)",
       "channels": {
-        "latest": "0.21.0"
+        "latest": "0.21.1"
       },
       "versions": {
         "0.17.0": {
@@ -266,6 +266,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@0.21.0.zip",
           "sha256": "668de45a28dc2b818a404406b89c5a890842b6d0007a22f97c7a7053742d4c6b",
           "size": 111162,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.21.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@0.21.1.zip",
+          "sha256": "38857f8387ab1f2e3fb1c48b95ddbacfca02bef7e9d135d08cd78fbf6fb772fb",
+          "size": 111152,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
