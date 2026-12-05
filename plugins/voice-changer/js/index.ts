@@ -244,6 +244,115 @@ function MoreVoicesSheet() {
 			},
 			...more.map(i => h(D.TableRadioRow, { key: `m${i}`, label: s.voices[i], value: i })),
 		),
+		h(
+			D.TableRowGroup,
+			{ title: 'AI voices' },
+			h(D.TableRow, {
+				label: 'Make a voice with Fish AI',
+				subLabel: 'Step-by-step guide: clone a voice and play it in calls',
+				arrow: true,
+				onPress: () => open(FishGuideSheet, 'voice-changer-fish'),
+			}),
+		),
+	)
+}
+
+/** One numbered step of a guide, in a Discord card. */
+function GuideStep(props: { n: number; title: string; body: string; children?: any }) {
+	return h(
+		D.Card,
+		null,
+		h(
+			ReactNative.View,
+			{ style: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 } },
+			h(D.Text, { variant: 'heading-md/bold', color: 'text-brand' }, String(props.n)),
+			h(D.Text, { variant: 'heading-md/semibold', color: 'header-primary', style: { flex: 1 } }, props.title),
+		),
+		h(D.Text, { variant: 'text-sm/normal', color: 'text-normal' }, props.body),
+		props.children ? h(ReactNative.View, { style: { marginTop: 12 } }, props.children) : null,
+	)
+}
+
+const openUrl = (url: string) => {
+	try {
+		ReactNative.Linking.openURL(url)
+	} catch {
+		Clipboard.setString(url)
+		toast('Link copied')
+	}
+}
+
+/** Teaches making a cloned voice on fish.audio and using it in Discord. The plugin itself never contacts Fish. */
+function FishGuideSheet() {
+	return Sheet(
+		'Make a voice with Fish AI',
+		'Clone a voice on fish.audio, then play what it says in calls',
+		h(
+			D.Card,
+			null,
+			h(
+				D.Text,
+				{ variant: 'text-sm/normal', color: 'text-muted' },
+				'Fish AI voices aren’t live like the voices above. You type what the voice should say, Fish makes an audio clip, and you play that clip in Discord. Everything happens on fish.audio; this plugin never sends your voice anywhere.',
+			),
+		),
+		h(GuideStep, {
+			n: 1,
+			title: 'Record a sample',
+			body: 'Record 30 to 45 seconds of one person talking clearly: a quiet room, no music, no other voices. Your phone’s voice recorder works fine. Only use your own voice, or someone who said yes.',
+		}),
+		h(
+			GuideStep,
+			{
+				n: 2,
+				title: 'Sign in to Fish Audio',
+				body: 'Open fish.audio in your browser and sign in or make an account. Making clips uses Fish credits; check your balance on their site.',
+			},
+			h(D.Button, { text: 'Open fish.audio', variant: 'secondary', size: 'sm', onPress: () => openUrl('https://fish.audio') }),
+		),
+		h(
+			GuideStep,
+			{
+				n: 3,
+				title: 'Create the voice',
+				body: 'Go to voice cloning (Create Voice), upload your recording, give the voice a name and keep it private. Wait until it says it’s ready.',
+			},
+			h(D.Button, {
+				text: 'Open voice cloning',
+				variant: 'secondary',
+				size: 'sm',
+				onPress: () => openUrl('https://fish.audio/app/voice-cloning'),
+			}),
+		),
+		h(GuideStep, {
+			n: 4,
+			title: 'Make it say something',
+			body: 'Open text to speech, pick your new voice, type what it should say and generate. Listen, tweak the text if it sounds off, then download the clip as an MP3.',
+		}),
+		h(GuideStep, {
+			n: 5,
+			title: 'Use it in Discord',
+			body: isIOS
+				? 'Send the MP3 in any chat or DM as a file so people can play it. (Playing clips straight into a call is Android-only for now.)'
+				: 'In a call, open Voice changer → Play into call and pick the MP3. Everyone in the call hears it. You can also send the MP3 in any chat as a file.',
+		}),
+		h(
+			D.Card,
+			null,
+			h(D.Text, { variant: 'text-sm/semibold', color: 'header-primary', style: { marginBottom: 4 } }, 'Keep it fair'),
+			h(
+				D.Text,
+				{ variant: 'text-sm/normal', color: 'text-muted' },
+				'Don’t clone celebrities or anyone without their permission, and don’t use a cloned voice to trick people into thinking someone said something. Fish’s own rules ban that too.',
+			),
+		),
+		!isIOS
+			? h(D.Button, {
+					text: 'Go to Play into call',
+					variant: 'primary',
+					onPress: () => open(MusicSheet, 'voice-changer-music'),
+				})
+			: null,
 	)
 }
 
