@@ -138,6 +138,7 @@ typedef struct {
     float target;     // monotone target pitch in Hz
     float hist[HIST]; // recent mono input for pitch detection
     int histPos;
+    Biquad listenLp[2]; // keeps hiss and "s" sounds out of the pitch detector (it reads every 4th sample)
     float detected;   // last detected pitch in Hz (0 = none)
     float avgLog;     // Mommy: long-run average of log2(pitch) of the real voice (0 = not yet known)
     int avgCount;     // Mommy: how many pitch readings went into avgLog
@@ -162,6 +163,7 @@ static void voice_configure(Voice *v, Params p, int rate) {
             wt_setup(&v->ch[c].wt);
             v->ch[c].seed = 12345u + (unsigned)c * 777u;
             psola_reset(&v->ch[c].psola, rate);
+            bq_lowpass(&v->listenLp[c], rate, 1100, 0.7);
         }
     }
     v->p = p;
@@ -181,6 +183,9 @@ static void voice_configure(Voice *v, Params p, int rate) {
         float base = v->avgLog > 0 ? MOMMY_TARGET_HZ / exp2f(v->avgLog) : 1.7f;
         if (base < 1.0f) base = 1.0f; else if (base > 2.0f) base = 2.0f;
         v->ratio = base * powf(2.0f, p.pitch / 12.0f);
+        // Start already shifted (a typical speaking pitch) so the first word isn't your real voice.
+        float startHz = v->avgLog > 0 ? exp2f(v->avgLog) : 130.0f;
+        for (int c = 0; c < 2; c++) psola_set(&v->ch[c].psola, 1, (float)rate / startHz, v->ratio);
     }
     v->drive = 1.0f + p.distortion * 24.0f;
     float shift = fabsf(p.pitch);
@@ -315,8 +320,59 @@ static void voice_analyze(Voice *v) {
     int lo = (int)(rate / 500), hi = (int)(rate / 70);
     if (hi > N / 2) hi = N / 2;
     if (energy / N < 1e-9f) { // silence: keep the last ratio
-        if (v->p.flavor == FLAVOR_MOMMY && ++v->unvoicedRun >= 4)
-            for (int c = 0; c < 2; c++) psola_set(&v->ch[c].psola, 0, 0, 1);
+        // Never drop back to your real voice mid-sentence: keep the last pitch through quiet bits.
+        if (v->p.flavor == FLAVOR_MOMMY) ++v->unvoicedRun;
+        return;
+    }
+    if (v->p.flavor == FLAVOR_MOMMY) {
+        // YIN: difference function with cumulative-mean normalisation, first dip under a threshold.
+        // Unlike plain autocorrelation it rarely mistakes your pitch for half or double, and an
+        // octave mistake is exactly what flips Mommy back to a man's voice for a moment.
+        static float df[N / 2 + 2];
+        int W = N - hi - 1;
+        df[0] = 1;
+        float run = 0;
+        int tau = -1;
+        for (int t = 1; t <= hi + 1; t++) {
+            float sum = 0;
+            for (int i = 0; i < W; i++) { float e = d[i] - d[i + t]; sum += e * e; }
+            run += sum;
+            df[t] = run > 0 ? sum * t / run : 1;
+        }
+        for (int t = lo; t <= hi; t++) {
+            if (df[t] < 0.18f) {
+                while (t + 1 <= hi && df[t + 1] < df[t]) t++;
+                tau = t;
+                break;
+            }
+        }
+        if (tau < 0) {
+            int m = lo;
+            for (int t = lo; t <= hi; t++) if (df[t] < df[m]) m = t;
+            if (df[m] < 0.45f) tau = m;
+        }
+        if (tau < 0) { ++v->unvoicedRun; return; } // unclear: keep the last pitch
+        float lagY = (float)tau;
+        if (tau > lo && tau < hi) {
+            float a = df[tau - 1], b = df[tau], c = df[tau + 1], den = a - 2 * b + c;
+            if (den > 0) lagY += 0.5f * (a - c) / den;
+        }
+        float f0 = rate / lagY;
+        v->detected = f0;
+        float lg = log2f(f0);
+        // Once your usual pitch is known, ignore readings far from it, and sudden jumps from the
+        // last good one; keep the last good settings instead.
+        if (v->avgCount >= 20 && fabsf(lg - v->avgLog) > 0.8f) return;
+        if (v->avgCount && v->unvoicedRun < 5 && fabsf(lg - log2f(v->lastGood)) > 0.6f) return;
+        v->lastGood = f0;
+        v->unvoicedRun = 0;
+        v->avgLog = v->avgCount ? v->avgLog + (lg - v->avgLog) * (v->avgCount < 20 ? 0.2f : 0.03f) : lg;
+        v->avgCount++;
+        float outLog = log2f(MOMMY_TARGET_HZ) + (lg - v->avgLog) * MOMMY_LIVELY + v->p.pitch / 12.0f;
+        float want = exp2f(outLog) / f0;
+        if (want < 0.9f) want = 0.9f; else if (want > 2.3f) want = 2.3f;
+        v->ratio += (want - v->ratio) * 0.35f;
+        for (int c = 0; c < 2; c++) psola_set(&v->ch[c].psola, 1, (float)v->rate / f0, v->ratio);
         return;
     }
     float best = 0; int bestLag = 0;
@@ -330,9 +386,9 @@ static void voice_analyze(Voice *v) {
     float need = v->p.flavor == FLAVOR_MOMMY ? 0.3f : 0.45f;
     if (bestLag == 0 || best / energy < need) { // not clearly voiced
         if (v->p.flavor == FLAVOR_MOMMY) {
-            // Keep shifting with the last pitch through short unclear bits (soft vowels, word edges);
-            // only fall back to unshifted after about 80 ms without a clear pitch.
-            if (++v->unvoicedRun >= 4) for (int c = 0; c < 2; c++) psola_set(&v->ch[c].psola, 0, 0, 1);
+            // Noisy mic or a soft sound: keep shifting with the last pitch. Falling back to unshifted
+            // here is what made the voice flip girl/man/girl.
+            ++v->unvoicedRun;
         }
         return;
     }
@@ -374,6 +430,7 @@ static void voice_analyze(Voice *v) {
 }
 
 static inline void voice_listen(Voice *v, float x) {
+    x = bq_run(&v->listenLp[1], bq_run(&v->listenLp[0], x));
     v->hist[v->histPos] = x;
     v->histPos = (v->histPos + 1) & (HIST - 1);
 }
