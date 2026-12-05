@@ -43,10 +43,12 @@ val PRESETS = listOf(
     Preset("Megaphone", flavor = 11),                        // 12
     // Natural female voice: pitch follows your own voice to ~255 Hz (PSOLA, keeps the throat shape), throat 17% smaller, female EQ.
     Preset("Mommy", flavor = 12, formant = 1.17f, breath = 0.15f), // 13
+    // Blown-out cheap mic ("funny mic"): way too loud, clipped, boomy, a bit of walkie-talkie.
+    Preset("Bad mic", flavor = 13), // 14
 )
 
 /** The main dial: (index into PRESETS, angle). */
-val MAIN_DIAL = listOf(0 to 225f, 13 to 180f, 1 to 135f, 2 to 90f, 3 to 45f, 4 to 0f, 5 to -45f)
+val MAIN_DIAL = listOf(0 to 225f, 13 to 180f, 14 to 150f, 1 to 120f, 2 to 90f, 3 to 45f, 4 to 0f, 5 to -45f)
 
 /** The bigger "More" dial. */
 val MORE_DIAL = listOf(

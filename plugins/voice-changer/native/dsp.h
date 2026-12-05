@@ -26,7 +26,8 @@ typedef struct {
 #define FLAVOR_PRINCESS 3
 #define FLAVOR_AI 4
 #define FLAVOR_MOMMY 12   // natural female voice (see voice_analyze)
-#define FLAVOR_LAST FLAVOR_MOMMY
+#define FLAVOR_BADMIC 13  // blown-out cheap mic ("funny mic") with a bit of walkie-talkie
+#define FLAVOR_LAST FLAVOR_BADMIC
 #define MOMMY_TARGET_HZ 255.0f // average speaking pitch the voice is moved to
 #define MOMMY_LIVELY 1.25f     // >1 widens your ups and downs, like a more expressive female voice
 #define HIST 2048
@@ -122,6 +123,7 @@ typedef struct {
     Biquad breathHp;
     float breathEnv;
     Psola psola;      // Mommy's pitch shifter (keeps the throat shape)
+    Biquad badPost[2]; // Bad mic: muffles the clipped sound like a cheap mic capsule
     unsigned int seed;
 } Chan;
 
@@ -231,6 +233,12 @@ static void voice_configure(Voice *v, Params p, int rate) {
             bq_lowpass(&t[0], r, 650, 1.1);
             bq_lowpass(&t[1], r, 900, 0.7);
             bq_peak(&t[2], r, 220, 0.8, 4.0);
+        } else if (p.flavor == FLAVOR_BADMIC) {
+            // Boomy, boxy cheap mic: big low end, a radio-ish honk, no real top.
+            bq_highpass(&t[0], r, 45, 0.7);
+            bq_shelf(&t[1], r, 120, 12.0, 0);
+            bq_peak(&t[2], r, 1400, 1.0, 4.0);
+            bq_lowpass(&t[3], r, 7000, 0.7);
         } else if (p.flavor == FLAVOR_WALKIE) {
             bq_highpass(&t[0], r, 450, 0.8);
             bq_highpass(&t[1], r, 450, 0.8);
@@ -269,6 +277,13 @@ static void voice_configure(Voice *v, Params p, int rate) {
     if (p.flavor == FLAVOR_GLITCH) { v->comp = 0.3f; v->gain = 1.1f; }
     if (p.flavor == FLAVOR_MEGAPHONE) { v->comp = 0.6f; v->gain = 1.2f; }
     if (p.flavor == FLAVOR_MOMMY) { v->comp = 0.5f; v->gain = 1.35f; } // even, close-up level
+    if (p.flavor == FLAVOR_BADMIC) {
+        v->comp = 0; v->gain = 1.0f; // it's meant to be way too loud
+        for (int c = 0; c < 2; c++) {
+            bq_lowpass(&v->ch[c].badPost[0], r, 6000, 0.6);
+            bq_peak(&v->ch[c].badPost[1], r, 80, 0.8, 5.0);
+        }
+    }
 }
 
 /** Whether this voice needs the pitch detector fed (voice_listen per sample, voice_analyze per buffer). */
@@ -389,6 +404,19 @@ static inline float voice_run(Voice *v, int c, float x) {
     else if (v->p.flavor == FLAVOR_ALIEN) y = alien_run(&ch->alien, y, v->rate);
     else if (v->p.flavor == FLAVOR_GLITCH) y = glitch_run(&ch->glitch, y, v->rate);
     else if (v->p.flavor == FLAVOR_MEGAPHONE) y = tanhf(y * 7.0f) * 0.55f;
+    else if (v->p.flavor == FLAVOR_BADMIC) {
+        // Gain way past the limit, then hard clipping (slightly lopsided, like a cheap preamp),
+        // muffled afterwards, plus a little open-channel hiss and crunch from the walkie-talkie.
+        float d = y * 12.0f + 0.04f;
+        d = d > 1.0f ? 1.0f : d < -0.92f ? -0.92f : d;
+        d = bq_run(&ch->badPost[0], d);
+        d = bq_run(&ch->badPost[1], d);
+        float a = fabsf(y);
+        ch->wt.env += (a > ch->wt.env ? 0.02f : 0.0008f) * (a - ch->wt.env);
+        if (ch->wt.env > 0.01f) d += wt_noise(&ch->wt) * 0.03f;
+        if (ch->wt.hold-- <= 0) { ch->wt.held = d; ch->wt.hold = v->rate / 16000 - 1; }
+        y = (d * 0.6f + ch->wt.held * 0.4f) * 0.85f;
+    }
     if (v->p.breath > 0.005f) {
         // Airy noise that follows the loudness of the voice.
         float a = fabsf(y);
