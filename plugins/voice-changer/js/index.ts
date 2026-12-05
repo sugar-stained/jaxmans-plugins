@@ -142,8 +142,8 @@ function MainSheet() {
 			D.TableRowGroup,
 			null,
 			h(D.TableRow, {
-				label: 'Voice',
-				subLabel: s.preset === 0 ? 'Off' : s.voices[s.preset],
+				label: 'Voices',
+				subLabel: s.presets.find(p => p.active)?.name ?? (s.preset === 0 ? 'Off' : s.voices[s.preset]),
 				arrow: true,
 				onPress: () => open(VoiceSheet, 'voice-changer-voices'),
 			}),
@@ -173,12 +173,6 @@ function MainSheet() {
 				arrow: true,
 				onPress: () => open(MusicSheet, 'voice-changer-music'),
 			}),
-			h(D.TableRow, {
-				label: 'My presets',
-				subLabel: s.presets.length ? `${s.presets.length} saved` : 'Save and share your own voices',
-				arrow: true,
-				onPress: () => open(PresetsSheet, 'voice-changer-presets'),
-			}),
 		),
 		h(D.Button, {
 			text: 'Reset to normal voice',
@@ -191,42 +185,152 @@ function MainSheet() {
 	)
 }
 
-/** Every voice, in two Discord radio lists. */
+/** All voices in one Discord radio list, then "More voices", then your own voices. */
 function VoiceSheet() {
 	const [s, refresh] = useVc()
-	if (!s) return Sheet('Voice', undefined)
+	if (!s) return Sheet('Voices', undefined)
 	const pick = (v: number) => {
 		call('setPreset', [v])
 		refresh()
 	}
 	const more = s.more.filter(i => i !== 0)
+	const inMore = more.includes(s.preset)
+	const main = [0, ...s.main.filter(i => i !== 0)]
 	return Sheet(
-		'Voice',
+		'Voices',
 		s.extras ? `${s.title} · ${s.extras}` : s.title,
 		h(
 			D.TableRadioGroup,
-			{ title: 'Voices', value: s.main.includes(s.preset) ? s.preset : -1, onChange: pick },
-			...s.main.map(i => h(D.TableRadioRow, { key: `v${i}`, label: s.voices[i], value: i })),
+			{ title: 'Voices', value: main.includes(s.preset) && !s.presets.some(p => p.active) ? s.preset : -1, onChange: pick },
+			...main.map(i => h(D.TableRadioRow, { key: `v${i}`, label: i === 0 ? 'Off' : s.voices[i], value: i })),
 		),
 		h(
+			D.TableRowGroup,
+			null,
+			h(D.TableRow, {
+				label: 'More voices',
+				subLabel: inMore ? `Using ${s.voices[s.preset]}` : more.map(i => s.voices[i]).slice(0, 4).join(', ') + '…',
+				arrow: true,
+				onPress: () => open(MoreVoicesSheet, 'voice-changer-more'),
+			}),
+		),
+		h(YourVoices, { s, refresh }),
+	)
+}
+
+function MoreVoicesSheet() {
+	const [s, refresh] = useVc()
+	if (!s) return Sheet('More voices', undefined)
+	const more = s.more.filter(i => i !== 0)
+	return Sheet(
+		'More voices',
+		s.extras ? `${s.title} · ${s.extras}` : s.title,
+		h(
 			D.TableRadioGroup,
-			{ title: 'More voices', value: more.includes(s.preset) ? s.preset : -1, onChange: pick },
+			{
+				title: 'More voices',
+				value: more.includes(s.preset) && !s.presets.some(p => p.active) ? s.preset : -1,
+				onChange: (v: number) => {
+					call('setPreset', [v])
+					refresh()
+				},
+			},
 			...more.map(i => h(D.TableRadioRow, { key: `m${i}`, label: s.voices[i], value: i })),
 		),
 	)
 }
 
-function FineTuneSheet() {
+/** Voices people made themselves (saved presets), plus making, importing and sharing them. */
+function YourVoices({ s, refresh }: { s: VcState; refresh: () => void }) {
+	const preset = (...args: any[]) => call('presets', args)
+	return h(
+		D.Stack,
+		{ spacing: 16 },
+		s.presets.length
+			? h(
+					D.TableRowGroup,
+					{ title: 'Your voices' },
+					...s.presets.map((p, i) =>
+						h(
+							D.ContextMenu,
+							{
+								key: `p${i}-${p.name}`,
+								title: p.name,
+								triggerOnLongPress: true,
+								items: [
+									{
+										label: 'Share code',
+										action: () => {
+											const code: string = preset('share', i)
+											if (code) {
+												Clipboard.setString(code)
+												toast(`Code copied. Paste it in chat so friends can import “${p.name}”.`)
+											}
+										},
+									},
+									{
+										label: 'Delete',
+										variant: 'destructive',
+										action: () => {
+											preset('delete', i)
+											refresh()
+										},
+									},
+								],
+							},
+							(triggerProps: any) =>
+								h(D.TableRow, {
+									...triggerProps,
+									label: p.name,
+									subLabel: p.active ? 'In use · hold to share or delete' : 'Hold to share or delete',
+									onPress: () => {
+										preset('apply', i)
+										refresh()
+									},
+								}),
+						),
+					),
+				)
+			: null,
+		h(
+			D.TableRowGroup,
+			{ title: s.presets.length ? undefined : 'Your voices' },
+			h(D.TableRow, {
+				label: 'Make your own voice',
+				subLabel: 'Pick a voice, fine-tune it, then save it',
+				arrow: true,
+				onPress: () => open(MakeVoiceSheet, 'voice-changer-make'),
+			}),
+			h(D.TableRow, {
+				label: 'Import a friend’s voice',
+				subLabel: 'Copy their VC1. code, then tap here',
+				onPress: async () => {
+					const text = await Clipboard.getString().catch(() => '')
+					const res: string = preset('import', text ?? '')
+					toast(res.startsWith('error:') ? res.slice(6) : `Imported “${res}”`)
+					refresh()
+				},
+			}),
+		),
+	)
+}
+
+/** Fine-tune sliders with a save button: how people build their own voice. */
+function MakeVoiceSheet() {
+	return h(FineTuneSheet, { making: true })
+}
+
+function FineTuneSheet({ making = false }: { making?: boolean } = {}) {
 	const [s, refresh] = useVc()
-	if (!s) return Sheet('Fine-tune', undefined)
+	if (!s) return Sheet(making ? 'Make your own voice' : 'Fine-tune', undefined)
 	const tweak = (what: string, v: number | boolean) => {
 		call('setTweak', [what, v])
 		refresh()
 	}
 	const size = -s.formantTweak // right = bigger-sounding person
 	return Sheet(
-		'Fine-tune',
-		`Adds to ${s.title}`,
+		making ? 'Make your own voice' : 'Fine-tune',
+		making ? `Starting from ${s.title}. Change the voice in Voices, adjust here, then save.` : `Adds to ${s.title}`,
 		h(SliderCard, {
 			label: 'Pitch',
 			valueText: s.pitchTweak === 0 ? '0' : `${s.pitchTweak > 0 ? '+' : ''}${s.pitchTweak.toFixed(1)}`,
@@ -274,6 +378,11 @@ function FineTuneSheet() {
 				onValueChange: (on: boolean) => tweak('robot', on),
 			}),
 		),
+		h(D.Button, {
+			text: 'Save as my voice',
+			variant: making ? 'primary' : 'secondary',
+			onPress: () => AlertActionCreators.openAlert('voice-changer-save', h(SavePresetAlert), refresh),
+		}),
 	)
 }
 
@@ -346,81 +455,6 @@ function SavePresetAlert() {
 			h(D.AlertActionButton, { text: 'Cancel', variant: 'secondary', onPress: () => AlertActionCreators.dismissAlert('voice-changer-save') }),
 		),
 	})
-}
-
-function PresetsSheet() {
-	const [s, refresh] = useVc()
-	if (!s) return Sheet('My presets', undefined)
-	const preset = (...args: any[]) => call('presets', args)
-	return Sheet(
-		'My presets',
-		'Tap to use · hold to share or delete',
-		s.presets.length
-			? h(
-					D.TableRowGroup,
-					{ title: 'Saved voices' },
-					...s.presets.map((p, i) =>
-						h(
-							D.ContextMenu,
-							{
-								key: `p${i}-${p.name}`,
-								title: p.name,
-								triggerOnLongPress: true,
-								items: [
-									{
-										label: 'Share code',
-										action: () => {
-											const code: string = preset('share', i)
-											if (code) {
-												Clipboard.setString(code)
-												toast(`Code copied. Paste it in chat so friends can import “${p.name}”.`)
-											}
-										},
-									},
-									{
-										label: 'Delete',
-										variant: 'destructive',
-										action: () => {
-											preset('delete', i)
-											refresh()
-										},
-									},
-								],
-							},
-							(triggerProps: any) =>
-								h(D.TableRow, {
-									...triggerProps,
-									label: p.name,
-									subLabel: p.active ? 'In use' : undefined,
-									onPress: () => {
-										preset('apply', i)
-										refresh()
-									},
-								}),
-						),
-					),
-				)
-			: h(D.Text, { variant: 'text-sm/medium', color: 'text-muted' }, 'No saved voices yet.'),
-		h(
-			D.TableRowGroup,
-			null,
-			h(D.TableRow, {
-				label: 'Save current voice',
-				subLabel: s.extras ? `${s.title} · ${s.extras}` : s.title,
-				onPress: () => AlertActionCreators.openAlert('voice-changer-save', h(SavePresetAlert), refresh),
-			}),
-			h(D.TableRow, {
-				label: 'Import from clipboard',
-				subLabel: 'Paste a friend’s VC1. code',
-				onPress: async () => {
-					const text = await Clipboard.getString().catch(() => '')
-					const res: string = preset('import', text ?? '')
-					toast(res.startsWith('error:') ? res.slice(6) : `Imported “${res}”`)
-					refresh()
-				},
-			}),
-		),
-	)
 }
 
 // ------------------------------------------------------------------ iOS (test build)
