@@ -318,10 +318,10 @@
     },
     "jaxman.smoothstickers": {
       "name": "Smooth Stickers",
-      "description": "Stops the sticker picker from lagging. Animated stickers sit still in the picker automatically and still move everywhere else.",
+      "description": "Stops the sticker picker from lagging. Animated stickers load lighter, or can sit still. Chat is not affected.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.2"
+        "latest": "0.2.0"
       },
       "versions": {
         "0.1.0": {
@@ -354,6 +354,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.smoothstickers@0.1.2.zip",
           "sha256": "d9a6165d3cdb85ee2968997df4f56a643e11a9204581fc9062f24562fbc1d7db",
           "size": 2157,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.2.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.smoothstickers@0.2.0.zip",
+          "sha256": "7ecbcae3e5ec7571851196120a96e2e1ef8da159db6e03caa34257f3bb14275f",
+          "size": 3227,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
