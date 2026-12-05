@@ -19,7 +19,13 @@ typedef struct {
     int flavor;       // see FLAVOR_* (1 Orange, 2 monotone, 5..11 in fx.h, 12 Mommy)
     float formant;    // final resonance scale vs your real voice (1.18 = smaller throat). 0 = follow pitch
     float breath;     // 0..1 airy breath layer
+    float fx[8];      // voice builder layers, 0..1 each (see FX_*), mixed on top of any voice
+    float bass;       // voice builder tone, dB -12..+12
+    float treble;     // voice builder tone, dB -12..+12
 } Params;
+
+// Voice builder effect layers (index into Params.fx). Order is saved in share codes: append only.
+enum { FX_ECHO, FX_UNDERWATER, FX_RADIO, FX_MEGAPHONE, FX_DEMON, FX_ALIEN, FX_GLITCH, FX_BADMIC, FX_COUNT };
 
 #define FLAVOR_ORANGE 1
 #define FLAVOR_TRANSLATE 2
@@ -124,6 +130,8 @@ typedef struct {
     float breathEnv;
     Psola psola;      // Mommy's pitch shifter (keeps the throat shape)
     Biquad badPost[2]; // Bad mic: muffles the clipped sound like a cheap mic capsule
+    Biquad lay[FX_COUNT][4]; // voice builder: each layer's own tone shaping
+    Biquad eq[2];      // voice builder bass / treble
     unsigned int seed;
 } Chan;
 
@@ -282,13 +290,32 @@ static void voice_configure(Voice *v, Params p, int rate) {
     if (p.flavor == FLAVOR_GLITCH) { v->comp = 0.3f; v->gain = 1.1f; }
     if (p.flavor == FLAVOR_MEGAPHONE) { v->comp = 0.6f; v->gain = 1.2f; }
     if (p.flavor == FLAVOR_MOMMY) { v->comp = 0.5f; v->gain = 1.35f; } // even, close-up level
-    if (p.flavor == FLAVOR_BADMIC) {
-        v->comp = 0; v->gain = 1.0f; // it's meant to be way too loud
-        for (int c = 0; c < 2; c++) {
+    // Voice builder layers: each gets the tone shaping its full voice uses.
+    for (int c = 0; c < 2; c++) {
+        Biquad (*L)[4] = v->ch[c].lay;
+        for (int k = 0; k < FX_COUNT; k++) for (int i = 0; i < 4; i++) L[k][i].on = 0;
+        bq_highpass(&L[FX_ECHO][0], r, 90, 0.7); bq_lowpass(&L[FX_ECHO][1], r, 6000, 0.7);
+        bq_lowpass(&L[FX_UNDERWATER][0], r, 650, 1.1); bq_lowpass(&L[FX_UNDERWATER][1], r, 900, 0.7);
+        bq_peak(&L[FX_UNDERWATER][2], r, 220, 0.8, 4.0);
+        bq_highpass(&L[FX_RADIO][0], r, 450, 0.8); bq_highpass(&L[FX_RADIO][1], r, 450, 0.8);
+        bq_lowpass(&L[FX_RADIO][2], r, 2800, 0.9); bq_peak(&L[FX_RADIO][3], r, 1600, 1.0, 5.0);
+        bq_highpass(&L[FX_MEGAPHONE][0], r, 550, 0.9); bq_highpass(&L[FX_MEGAPHONE][1], r, 550, 0.9);
+        bq_lowpass(&L[FX_MEGAPHONE][2], r, 3500, 0.9); bq_peak(&L[FX_MEGAPHONE][3], r, 1200, 1.2, 6.0);
+        bq_shelf(&L[FX_DEMON][0], r, 180, 6.0, 0); bq_lowpass(&L[FX_DEMON][1], r, 5000, 0.7);
+        bq_highpass(&L[FX_ALIEN][0], r, 200, 0.7); bq_peak(&L[FX_ALIEN][1], r, 3000, 1.2, 3.0);
+        bq_highpass(&L[FX_GLITCH][0], r, 90, 0.7);
+        bq_highpass(&L[FX_BADMIC][0], r, 45, 0.7); bq_shelf(&L[FX_BADMIC][1], r, 120, 12.0, 0);
+        bq_peak(&L[FX_BADMIC][2], r, 1400, 1.0, 4.0); bq_lowpass(&L[FX_BADMIC][3], r, 7000, 0.7);
+        if (p.fx[FX_BADMIC] > 0.005f || p.flavor == FLAVOR_BADMIC) {
             bq_lowpass(&v->ch[c].badPost[0], r, 6000, 0.6);
             bq_peak(&v->ch[c].badPost[1], r, 80, 0.8, 5.0);
         }
+        Biquad *e = v->ch[c].eq;
+        e[0].on = e[1].on = 0;
+        if (fabsf(p.bass) > 0.2f) bq_shelf(&e[0], r, 150, p.bass, 0);
+        if (fabsf(p.treble) > 0.2f) bq_shelf(&e[1], r, 4500, p.treble, 1);
     }
+    if (p.flavor == FLAVOR_BADMIC) { v->comp = 0; v->gain = 1.0f; } // it's meant to be way too loud
 }
 
 /** Whether this voice needs the pitch detector fed (voice_listen per sample, voice_analyze per buffer). */
@@ -436,7 +463,51 @@ static inline void voice_listen(Voice *v, float x) {
 }
 
 static inline int voice_active(const Params *p) {
+    for (int k = 0; k < FX_COUNT; k++) if (p->fx[k] > 0.005f) return 1;
+    if (fabsf(p->bass) > 0.2f || fabsf(p->treble) > 0.2f) return 1;
     return p->flavor != 0 || p->formant > 0.01f || p->breath > 0.005f || fabsf(p->pitch) > 0.05f || p->robot || p->distortion > 0.005f || fabsf(p->volume - 1.0f) > 0.01f;
+}
+
+/** Bad mic: gain way past the limit, lopsided hard clip like a cheap preamp, muffled, with a
+ *  little open-channel hiss and crunch from the walkie-talkie. */
+static inline float badmic_run(Chan *ch, float y, int rate) {
+    float d = y * 12.0f + 0.04f;
+    d = d > 1.0f ? 1.0f : d < -0.92f ? -0.92f : d;
+    d = bq_run(&ch->badPost[0], d);
+    d = bq_run(&ch->badPost[1], d);
+    float a = fabsf(y);
+    ch->wt.env += (a > ch->wt.env ? 0.02f : 0.0008f) * (a - ch->wt.env);
+    if (ch->wt.env > 0.01f) d += wt_noise(&ch->wt) * 0.03f;
+    if (ch->wt.hold-- <= 0) { ch->wt.held = d; ch->wt.hold = rate / 16000 - 1; }
+    return (d * 0.6f + ch->wt.held * 0.4f) * 0.85f;
+}
+
+/** Voice builder: each effect layer blended in by its amount, on top of whatever voice is chosen.
+ *  A layer that is the same as the chosen voice's own effect is skipped (it's already fully on). */
+static inline float layers_run(Voice *v, Chan *ch, float y) {
+    static const int sameFlavor[FX_COUNT] = {
+        FLAVOR_CAVE, FLAVOR_UNDERWATER, FLAVOR_WALKIE, FLAVOR_MEGAPHONE, FLAVOR_DEMON, FLAVOR_ALIEN, FLAVOR_GLITCH, FLAVOR_BADMIC,
+    };
+    for (int k = 0; k < FX_COUNT; k++) {
+        float a = v->p.fx[k];
+        if (a < 0.005f || v->p.flavor == sameFlavor[k]) continue;
+        float w = y;
+        for (int i = 0; i < 4; i++) w = bq_run(&ch->lay[k][i], w);
+        switch (k) {
+            case FX_ECHO: w = cave_run(&ch->cave, w); break;
+            case FX_UNDERWATER: w = uw_run(&ch->uw, w, v->rate); break;
+            case FX_RADIO: w = wt_run(&ch->wt, w, v->rate); break;
+            case FX_MEGAPHONE: w = tanhf(w * 7.0f) * 0.55f; break;
+            case FX_DEMON: w = tanhf(w * 2.2f) * 0.7f; break;
+            case FX_ALIEN: w = alien_run(&ch->alien, w, v->rate); break;
+            case FX_GLITCH: w = glitch_run(&ch->glitch, w, v->rate); break;
+            case FX_BADMIC: w = badmic_run(ch, w, v->rate); break;
+        }
+        y += (w - y) * (a > 1 ? 1 : a);
+    }
+    if (ch->eq[0].on) y = bq_run(&ch->eq[0], y);
+    if (ch->eq[1].on) y = bq_run(&ch->eq[1], y);
+    return y;
 }
 
 static inline float voice_run(Voice *v, int c, float x) {
@@ -466,19 +537,8 @@ static inline float voice_run(Voice *v, int c, float x) {
     else if (v->p.flavor == FLAVOR_ALIEN) y = alien_run(&ch->alien, y, v->rate);
     else if (v->p.flavor == FLAVOR_GLITCH) y = glitch_run(&ch->glitch, y, v->rate);
     else if (v->p.flavor == FLAVOR_MEGAPHONE) y = tanhf(y * 7.0f) * 0.55f;
-    else if (v->p.flavor == FLAVOR_BADMIC) {
-        // Gain way past the limit, then hard clipping (slightly lopsided, like a cheap preamp),
-        // muffled afterwards, plus a little open-channel hiss and crunch from the walkie-talkie.
-        float d = y * 12.0f + 0.04f;
-        d = d > 1.0f ? 1.0f : d < -0.92f ? -0.92f : d;
-        d = bq_run(&ch->badPost[0], d);
-        d = bq_run(&ch->badPost[1], d);
-        float a = fabsf(y);
-        ch->wt.env += (a > ch->wt.env ? 0.02f : 0.0008f) * (a - ch->wt.env);
-        if (ch->wt.env > 0.01f) d += wt_noise(&ch->wt) * 0.03f;
-        if (ch->wt.hold-- <= 0) { ch->wt.held = d; ch->wt.hold = v->rate / 16000 - 1; }
-        y = (d * 0.6f + ch->wt.held * 0.4f) * 0.85f;
-    }
+    else if (v->p.flavor == FLAVOR_BADMIC) y = badmic_run(ch, y, v->rate);
+    y = layers_run(v, ch, y);
     if (v->p.breath > 0.005f) {
         // Airy noise that follows the loudness of the voice.
         float a = fabsf(y);

@@ -18,7 +18,10 @@ object Native {
     }
 
     fun apply(v: VoiceSettings) {
-        if (loaded) runCatching { setParams(v.pitch, v.distortion, v.volume, v.robot, v.flavor, v.formant, v.breath) }
+        if (loaded) runCatching {
+            setParams(v.pitch, v.distortion, v.volume, v.robot, v.flavor, v.formant, v.breath)
+            setFx((v.fx + v.bass + v.treble).toFloatArray())
+        }
     }
 
     fun statusSafe(): String =
@@ -43,5 +46,6 @@ object Native {
     @JvmStatic external fun inject(samples: FloatArray, n: Int): Int
     @JvmStatic external fun injectPending(): Int
     @JvmStatic external fun injectClear()
+    @JvmStatic external fun setFx(values: FloatArray)
     @JvmStatic external fun setParams(pitch: Float, distortion: Float, volume: Float, robot: Boolean, flavor: Int, formant: Float, breath: Float)
 }

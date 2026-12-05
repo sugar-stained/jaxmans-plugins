@@ -29,6 +29,10 @@ object Bridge {
             .put("distortion", s.distortion.toDouble())
             .put("volume", s.volume.toDouble())
             .put("robot", s.robot)
+            .put("fx", JSONArray(s.fx.map { it.toDouble() }))
+            .put("fxNames", JSONArray(FX_NAMES))
+            .put("bass", s.bass.toDouble())
+            .put("treble", s.treble.toDouble())
             .put("baseRobot", s.base.robot)
             .put("monitor", Monitor.on)
             .put("voices", voices)
@@ -57,6 +61,10 @@ object Bridge {
                 "distortion" -> s.copy(distortion = v.coerceIn(0f, 1f))
                 "volume" -> s.copy(volume = v.coerceIn(0f, 2f))
                 "robot" -> s.copy(robot = bool(args, 1))
+                "fx" -> s.copy(fx = s.fx.toMutableList().also { l -> int(args, 1).let { i -> if (i in l.indices) l[i] = num(args, 2).coerceIn(0f, 1f) } })
+                "bass" -> s.copy(bass = v.coerceIn(-12f, 12f))
+                "treble" -> s.copy(treble = v.coerceIn(-12f, 12f))
+                "clearFx" -> s.copy(fx = NO_FX, bass = 0f, treble = 0f)
                 else -> s
             },
         )
@@ -97,7 +105,7 @@ object Bridge {
                 return name
             }
             "import" -> {
-                val p = ShareCode.decode(str(args, 1)) ?: return "error:That's not a voice code. It should start with VC1."
+                val p = ShareCode.decode(str(args, 1)) ?: return "error:That's not a voice code. It should start with VC1. or VC2."
                 list.removeAll { it.name.equals(p.name, ignoreCase = true) }
                 if (list.size >= CustomPresets.MAX) return "error:You can save up to ${CustomPresets.MAX} presets. Hold one to delete it."
                 list += p

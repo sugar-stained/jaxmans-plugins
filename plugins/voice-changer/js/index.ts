@@ -32,6 +32,10 @@ type VcState = {
 	volume: number
 	robot: boolean
 	baseRobot: boolean
+	fx: number[]
+	fxNames: string[]
+	bass: number
+	treble: number
 	monitor: boolean
 	voices: string[]
 	main: number[]
@@ -86,6 +90,7 @@ function SliderCard(props: {
 	min: number
 	max: number
 	step: number
+	hint?: string
 	onChange: (v: number) => void
 }) {
 	return h(
@@ -97,6 +102,7 @@ function SliderCard(props: {
 			h(D.Text, { variant: 'text-md/medium' }, props.label),
 			h(D.Text, { variant: 'text-md/normal', color: 'text-muted' }, props.valueText),
 		),
+		props.hint ? h(D.Text, { variant: 'text-xs/normal', color: 'text-muted', style: { marginTop: 2 } }, props.hint) : null,
 		// The slider gets its own row so its knob never sits on the label.
 		h(
 			ReactNative.View,
@@ -116,15 +122,18 @@ function SliderCard(props: {
  * A Discord action sheet. Content goes in the bottom-sheet library's own scroll view so long lists
  * (like all the voices) scroll instead of running off the screen.
  */
-const Sheet = (title: string, subtitle: string | undefined, ...children: any[]) => {
+const Sheet = (title: string, subtitle: string | undefined, ...children: any[]) => SheetWith({ title, subtitle }, ...children)
+
+/** A Discord sheet; `trailing` puts a button in the header's top-right corner. */
+const SheetWith = (head: { title: string; subtitle?: string; trailing?: any }, ...children: any[]) => {
 	const Scroll: any = (BottomSheet as any)?.BottomSheetScrollView ?? ReactNative.ScrollView
 	return h(
 		D.ActionSheet,
 		{ scrollable: true, startExpanded: true },
 		h(
 			Scroll,
-			{ contentContainerStyle: { paddingBottom: 48 }, showsVerticalScrollIndicator: false },
-			h(D.BottomSheetTitleHeader, { title, subtitle }),
+			{ contentContainerStyle: { paddingBottom: 48 }, showsVerticalScrollIndicator: false, keyboardShouldPersistTaps: 'handled' },
+			h(D.BottomSheetTitleHeader, head),
 			h(D.Stack, { spacing: 16 }, ...children),
 		),
 	)
@@ -196,23 +205,21 @@ function VoiceSheet() {
 	const more = s.more.filter(i => i !== 0)
 	const inMore = more.includes(s.preset)
 	const main = [0, ...s.main.filter(i => i !== 0)]
-	return Sheet(
-		'Voices',
-		s.extras ? `${s.title} · ${s.extras}` : s.title,
+	return SheetWith(
+		{
+			title: 'Voices',
+			subtitle: s.extras ? `${s.title} · ${s.extras}` : s.title,
+			trailing: h(D.Button, {
+				text: inMore ? `More · ${s.voices[s.preset]}` : 'More',
+				size: 'sm',
+				variant: inMore ? 'primary' : 'secondary',
+				onPress: () => open(MoreVoicesSheet, 'voice-changer-more'),
+			}),
+		},
 		h(
 			D.TableRadioGroup,
 			{ title: 'Voices', value: main.includes(s.preset) && !s.presets.some(p => p.active) ? s.preset : -1, onChange: pick },
 			...main.map(i => h(D.TableRadioRow, { key: `v${i}`, label: i === 0 ? 'Off' : s.voices[i], value: i })),
-		),
-		h(
-			D.TableRowGroup,
-			null,
-			h(D.TableRow, {
-				label: 'More voices',
-				subLabel: inMore ? `Using ${s.voices[s.preset]}` : more.map(i => s.voices[i]).slice(0, 4).join(', ') + '…',
-				arrow: true,
-				onPress: () => open(MoreVoicesSheet, 'voice-changer-more'),
-			}),
 		),
 		h(YourVoices, { s, refresh }),
 	)
@@ -315,6 +322,55 @@ function YourVoices({ s, refresh }: { s: VcState; refresh: () => void }) {
 	)
 }
 
+const FX_HINTS = [
+	'Big room reverb and a slap echo',
+	'Muffled, wobbly, bubbly',
+	'Walkie-talkie: thin, crunchy, roger beep',
+	'Loud, honky bullhorn',
+	'Gritty growl with extra bass',
+	'Wobbly sci-fi tremble',
+	'Random stutters and skips',
+	'Blown-out, way too loud mic',
+]
+
+/** Voice builder: effect layers mixed on top of the chosen voice, plus bass and treble. */
+function BuilderExtras({ s, tweak, refresh }: { s: VcState; tweak: (what: string, v: any) => void; refresh: () => void }) {
+	const fx = s.fx ?? []
+	const names = s.fxNames ?? []
+	const db = (v: number) => (Math.abs(v) < 0.25 ? '0 dB' : `${v > 0 ? '+' : ''}${Math.round(v)} dB`)
+	return h(
+		D.Stack,
+		{ spacing: 16 },
+		h(D.Text, { variant: 'text-md/semibold', color: 'header-primary', style: { marginTop: 8 } }, 'Effects'),
+		h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, 'Mix any of these in, as much as you want.'),
+		...names.map((name, i) =>
+			h(SliderCard, {
+				key: `fx${i}`,
+				label: name,
+				valueText: fx[i] > 0.005 ? `${Math.round(fx[i] * 100)}%` : 'off',
+				hint: FX_HINTS[i],
+				value: Math.round((fx[i] ?? 0) * 100),
+				min: 0,
+				max: 100,
+				step: 5,
+				onChange: (v: number) => {
+					call('setTweak', ['fx', i, v / 100])
+					refresh()
+				},
+			}),
+		),
+		h(D.Text, { variant: 'text-md/semibold', color: 'header-primary', style: { marginTop: 8 } }, 'Tone'),
+		h(SliderCard, { label: 'Bass', valueText: db(s.bass ?? 0), value: s.bass ?? 0, min: -12, max: 12, step: 1, onChange: (v: number) => tweak('bass', v) }),
+		h(SliderCard, { label: 'Treble', valueText: db(s.treble ?? 0), value: s.treble ?? 0, min: -12, max: 12, step: 1, onChange: (v: number) => tweak('treble', v) }),
+		h(D.Button, {
+			text: 'Clear effects and tone',
+			variant: 'secondary',
+			size: 'sm',
+			onPress: () => tweak('clearFx', 0),
+		}),
+	)
+}
+
 /** Fine-tune sliders with a save button: how people build their own voice. */
 function MakeVoiceSheet() {
 	return h(FineTuneSheet, { making: true })
@@ -378,6 +434,7 @@ function FineTuneSheet({ making = false }: { making?: boolean } = {}) {
 				onValueChange: (on: boolean) => tweak('robot', on),
 			}),
 		),
+		making ? h(BuilderExtras, { s, tweak, refresh }) : null,
 		h(D.Button, {
 			text: 'Save as my voice',
 			variant: making ? 'primary' : 'secondary',

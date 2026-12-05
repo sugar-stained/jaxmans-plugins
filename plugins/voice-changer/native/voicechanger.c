@@ -436,7 +436,9 @@ JNIEXPORT void JNICALL Java_app_jaxman_voicechanger_Native_setParams(JNIEnv *env
                                                                       jfloat distortion, jfloat volume, jboolean robot,
                                                                       jint flavor, jfloat formant, jfloat breath) {
     (void)env; (void)cls;
-    Params p;
+    pthread_mutex_lock(&g_lock);
+    Params p = g_params; // keeps the voice builder layers (set separately by setFx)
+    pthread_mutex_unlock(&g_lock);
     p.pitch = pitch < -12 ? -12 : (pitch > 12 ? 12 : pitch);
     p.distortion = distortion < 0 ? 0 : (distortion > 1 ? 1 : distortion);
     p.volume = volume < 0 ? 0 : (volume > 2 ? 2 : volume);
@@ -446,6 +448,20 @@ JNIEXPORT void JNICALL Java_app_jaxman_voicechanger_Native_setParams(JNIEnv *env
     p.breath = breath < 0 ? 0 : (breath > 1 ? 1 : breath);
     pthread_mutex_lock(&g_lock);
     g_params = p;
+    pthread_mutex_unlock(&g_lock);
+    atomic_fetch_add(&g_version, 1);
+}
+
+/** Voice builder: FX_COUNT layer amounts (0..1), then bass and treble in dB. */
+JNIEXPORT void JNICALL Java_app_jaxman_voicechanger_Native_setFx(JNIEnv *env, jclass cls, jfloatArray values) {
+    (void)cls;
+    jsize n = (*env)->GetArrayLength(env, values);
+    jfloat buf[FX_COUNT + 2] = {0};
+    (*env)->GetFloatArrayRegion(env, values, 0, n < FX_COUNT + 2 ? n : FX_COUNT + 2, buf);
+    pthread_mutex_lock(&g_lock);
+    for (int k = 0; k < FX_COUNT; k++) g_params.fx[k] = buf[k] < 0 ? 0 : (buf[k] > 1 ? 1 : buf[k]);
+    g_params.bass = buf[FX_COUNT] < -12 ? -12 : (buf[FX_COUNT] > 12 ? 12 : buf[FX_COUNT]);
+    g_params.treble = buf[FX_COUNT + 1] < -12 ? -12 : (buf[FX_COUNT + 1] > 12 ? 12 : buf[FX_COUNT + 1]);
     pthread_mutex_unlock(&g_lock);
     atomic_fetch_add(&g_version, 1);
 }

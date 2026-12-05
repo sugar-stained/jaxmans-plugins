@@ -12,10 +12,19 @@ data class VoiceSettings(
     val flavor: Int = 0,
     val formant: Float = 0f, // final resonance scale vs your real voice; 0 = follow the pitch
     val breath: Float = 0f,
+    val fx: List<Float> = NO_FX, // voice builder layers, see FX_NAMES
+    val bass: Float = 0f,        // dB
+    val treble: Float = 0f,      // dB
 ) {
     val isOff get() = abs(pitch) < 0.01f && distortion < 0.005f && abs(volume - 1f) < 0.005f && !robot &&
-        flavor == 0 && formant == 0f && breath < 0.005f
+        flavor == 0 && formant == 0f && breath < 0.005f && fx.all { it < 0.005f } && abs(bass) < 0.2f && abs(treble) < 0.2f
 }
+
+/** Voice builder effect layers. Order matches the native FX_* list and share codes: append only. */
+val FX_NAMES = listOf("Echo", "Underwater", "Radio", "Megaphone", "Demon growl", "Alien wobble", "Glitch", "Bad mic")
+val NO_FX: List<Float> = List(FX_NAMES.size) { 0f }
+
+fun cleanFx(v: List<Float>?): List<Float> = List(FX_NAMES.size) { i -> (v?.getOrNull(i) ?: 0f).coerceIn(0f, 1f) }
 
 /** A base voice. Its place in PRESETS is saved in settings and share codes, so only ever append. */
 data class Preset(
@@ -68,6 +77,9 @@ data class VoiceState(
     val volume: Float = 1f,
     val robot: Boolean = false,
     val formantTweak: Float = 0f, // percent, -40..+40: negative = bigger-sounding person, positive = smaller
+    val fx: List<Float> = NO_FX,  // voice builder layers, 0..1
+    val bass: Float = 0f,         // dB, -12..+12
+    val treble: Float = 0f,       // dB, -12..+12
 ) {
     val base get() = PRESETS[preset.coerceIn(0, PRESETS.size - 1)]
 
@@ -86,10 +98,14 @@ data class VoiceState(
             flavor = base.flavor,
             formant = formant,
             breath = base.breath,
+            fx = cleanFx(fx),
+            bass = bass.coerceIn(-12f, 12f),
+            treble = treble.coerceIn(-12f, 12f),
         )
     }
 
-    val hasExtras get() = abs(formantTweak) > 0.5f || abs(pitchTweak) > 0.01f || distortion > 0.005f || abs(volume - 1f) > 0.005f || (robot && !base.robot)
+    val hasExtras get() = abs(formantTweak) > 0.5f || abs(pitchTweak) > 0.01f || distortion > 0.005f || abs(volume - 1f) > 0.005f || (robot && !base.robot) ||
+        fx.any { it > 0.005f } || abs(bass) > 0.2f || abs(treble) > 0.2f
 
     fun extrasText(): String {
         val parts = mutableListOf<String>()
@@ -98,6 +114,9 @@ data class VoiceState(
         if (distortion > 0.005f) parts += "distortion ${(distortion * 100).toInt()}%"
         if (abs(volume - 1f) > 0.005f) parts += "volume ${(volume * 100).toInt()}%"
         if (robot && !base.robot) parts += "robot"
+        fx.forEachIndexed { i, a -> if (a > 0.005f) parts += "${FX_NAMES[i].lowercase()} ${(a * 100).toInt()}%" }
+        if (abs(bass) > 0.2f) parts += "bass " + (if (bass > 0) "+" else "") + fmt(bass)
+        if (abs(treble) > 0.2f) parts += "treble " + (if (treble > 0) "+" else "") + fmt(treble)
         return parts.joinToString(" · ")
     }
 
@@ -105,7 +124,8 @@ data class VoiceState(
         ctx.getSharedPreferences(PREFS, 0).edit()
             .putInt("preset", preset).putFloat("pitchTweak", pitchTweak)
             .putFloat("distortion", distortion).putFloat("volume", volume)
-            .putBoolean("robotExtra", robot).putFloat("formantTweak", formantTweak).apply()
+            .putBoolean("robotExtra", robot).putFloat("formantTweak", formantTweak)
+            .putString("fx", fx.joinToString(",")).putFloat("bass", bass).putFloat("treble", treble).apply()
     }
 
     companion object {
@@ -126,6 +146,8 @@ data class VoiceState(
                 p.getInt("preset", 0).coerceIn(0, PRESETS.size - 1), p.getFloat("pitchTweak", 0f),
                 p.getFloat("distortion", 0f), p.getFloat("volume", 1f), p.getBoolean("robotExtra", false),
                 p.getFloat("formantTweak", 0f),
+                cleanFx(p.getString("fx", "")?.split(",")?.mapNotNull { it.toFloatOrNull() }),
+                p.getFloat("bass", 0f), p.getFloat("treble", 0f),
             )
         }
 

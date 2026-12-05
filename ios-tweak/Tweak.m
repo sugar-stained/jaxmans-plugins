@@ -220,7 +220,9 @@ static void registerBridge(int attempt) {
     };
     // Same 7 settings as Android's setParams: pitch, distortion, volume, robot, flavor, formant, breath.
     handlers[@"jaxman.voicechanger.iosSetVoice"] = ^NSDictionary *(NSArray *args) {
-        Params p = {0, 0, 1, 0, 0, 0, 0};
+        os_unfair_lock_lock(&g_paramsLock);
+        Params p = g_params; // keeps the voice builder layers (set by iosSetFx)
+        os_unfair_lock_unlock(&g_paramsLock);
         if (args.count >= 7) {
             p.pitch = [args[0] floatValue]; p.distortion = [args[1] floatValue]; p.volume = [args[2] floatValue];
             p.robot = [args[3] boolValue]; p.flavor = [args[4] intValue]; p.formant = [args[5] floatValue];
@@ -232,6 +234,21 @@ static void registerBridge(int attempt) {
         os_unfair_lock_unlock(&g_paramsLock);
         atomic_fetch_add(&g_paramsVersion, 1);
         return @{@"result": @(voice_active(&p))};
+    };
+    // Voice builder: FX_COUNT layer amounts (0..1), then bass and treble in dB. Same as Android's setFx.
+    handlers[@"jaxman.voicechanger.iosSetFx"] = ^NSDictionary *(NSArray *args) {
+        os_unfair_lock_lock(&g_paramsLock);
+        for (int k = 0; k < FX_COUNT; k++) {
+            float a = k < (int)args.count ? [args[k] floatValue] : 0;
+            g_params.fx[k] = a < 0 ? 0 : a > 1 ? 1 : a;
+        }
+        float b = FX_COUNT < (int)args.count ? [args[FX_COUNT] floatValue] : 0;
+        float t = FX_COUNT + 1 < (int)args.count ? [args[FX_COUNT + 1] floatValue] : 0;
+        g_params.bass = b < -12 ? -12 : b > 12 ? 12 : b;
+        g_params.treble = t < -12 ? -12 : t > 12 ? 12 : t;
+        os_unfair_lock_unlock(&g_paramsLock);
+        atomic_fetch_add(&g_paramsVersion, 1);
+        return @{@"result": @YES};
     };
     handlers[@"jaxman.voicechanger.iosRobot"] = ^NSDictionary *(NSArray *args) {
         atomic_store(&g_robot, [args.firstObject boolValue]);
