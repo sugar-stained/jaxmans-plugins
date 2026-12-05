@@ -4,7 +4,7 @@
  * is bought or changed by the plugin. JavaScript and Discord components only (Android and iOS).
  */
 
-import { ActionSheetActionCreators } from '@valenced/discord/actions'
+import { ActionSheetActionCreators, ToastActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { BottomSheet } from '@valenced/externals/gorhom'
@@ -69,6 +69,9 @@ function open(item: Item) {
 	const fn = typeof openProduct === 'function' ? openProduct : openProduct?.default ?? openProduct?.openProductDetailsActionSheet
 	if (typeof fn !== 'function') {
 		status = `Couldn’t open items yet (opener: ${Object.keys(openProduct ?? {}).join(', ') || 'not loaded'}). Open any Shop item once, then try again.`
+		try {
+			;(ToastActionCreators as any).open('shop-search', { text: 'Tap any item in the Shop once, then search again. Discord loads item pages on first use.' })
+		} catch {}
 		return
 	}
 	const attempts = [
