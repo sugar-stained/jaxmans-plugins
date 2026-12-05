@@ -769,6 +769,7 @@ function FallbackButton() {
 function renderVoiceButton(template: any, args: any[]) {
 	renderCalls++
 	try {
+		lastRendered = `args ${args.length}: ${args.map(a => (a && typeof a === 'object' ? Object.keys(a).join('/') : String(a))).join(' | ')}`
 		if (template?.key === 'connected-soundboard') {
 			const el: any = template.render(...args)
 			if (React.isValidElement(el)) {
@@ -785,6 +786,8 @@ function renderVoiceButton(template: any, args: any[]) {
 }
 
 let lastKeys = ''
+let lastFields = ''
+let lastRendered = ''
 const buttonTypes: Record<string, any> = {}
 const isType = (el: any, name: string) => {
 	// The Soundboard button is patched, so compare against what its module exports now.
@@ -861,6 +864,9 @@ function addButton(list: any): any {
 	}
 	if (list.some(b => b?.key === OUR_KEY)) return list
 	lastKeys = list.map(b => b?.key).join(', ')
+	lastFields = list
+		.map(b => `${String(b?.key).replace('connected-', '')}{${Object.entries(b ?? {}).map(([k, v]) => `${k}:${typeof v === 'function' ? 'fn' : typeof v === 'object' ? (v === null ? 'null' : 'obj') : String(v)}`).join(',')}}`)
+		.join(' ')
 	// Only in a call. The bar before joining ("Join Voice") has a connect button and no call buttons.
 	const keys: string[] = list.map(b => String(b?.key ?? ''))
 	const inCall = keys.some(k => /soundboard|screenshare|video|disconnect|hangup/i.test(k)) && !keys.some(k => /join|^connect(?!ed)/i.test(k.replace(/^(dis)?connected-/, '')))
@@ -922,7 +928,7 @@ function Settings() {
 		{ contentContainerStyle: { padding: 16, gap: 12 } },
 		h(D.Text, { variant: 'text-md/normal' }, 'In a voice call, tap the voice button in the call controls (next to hang up). You can also open it from here any time.'),
 		h(D.Button, { text: 'Open Voice Changer', variant: 'primary', size: 'lg', onPress: openMain }),
-		h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Call buttons last seen: ${lastKeys || 'none yet (join a call first)'} · voice button drawn ${renderCalls}× · row: ${lastTree || 'not seen'}`),
+		h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Call buttons last seen: ${lastKeys || 'none yet (join a call first)'} · voice button drawn ${renderCalls}× · row: ${lastTree || 'not seen'} · ${lastRendered} · fields: ${lastFields}`),
 	)
 }
 
