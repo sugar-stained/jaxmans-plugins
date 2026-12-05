@@ -310,13 +310,9 @@ function YourVoices({ s, refresh }: { s: VcState; refresh: () => void }) {
 			}),
 			h(D.TableRow, {
 				label: 'Import a friend’s voice',
-				subLabel: 'Copy their VC1. code, then tap here',
-				onPress: async () => {
-					const text = await Clipboard.getString().catch(() => '')
-					const res: string = preset('import', text ?? '')
-					toast(res.startsWith('error:') ? res.slice(6) : `Imported “${res}”`)
-					refresh()
-				},
+				subLabel: 'Paste the code they sent you',
+				arrow: true,
+				onPress: () => AlertActionCreators.openAlert('voice-changer-import', h(ImportAlert, { refresh })),
 			}),
 		),
 	)
@@ -492,6 +488,55 @@ function MusicSheet() {
 			onChange: (v: number) => music('volume', v / 100),
 		}),
 	)
+}
+
+/** Paste box for a friend's voice code. Fills itself in if a code is already copied. */
+function ImportAlert({ refresh }: { refresh: () => void }) {
+	const [code, setCode] = React.useState('')
+	const [error, setError] = React.useState('')
+	React.useEffect(() => {
+		Clipboard.getString()
+			.then((t: string) => {
+				const m = (t ?? '').match(/VC[12]\.[0-9A-Za-z]+\.[A-Za-z0-9_-]*/)
+				if (m) setCode(m[0])
+			})
+			.catch(() => {})
+	}, [])
+	const close = () => AlertActionCreators.dismissAlert('voice-changer-import')
+	const doImport = () => {
+		const res: string = call('presets', ['import', code.trim()])
+		if (res.startsWith('error:')) {
+			setError(res.slice(6))
+			return
+		}
+		toast(`Imported “${res}”`)
+		refresh()
+		close()
+	}
+	return h(D.AlertModal, {
+		title: 'Import a friend’s voice',
+		content: 'Paste the voice code they sent you. It starts with VC2. or VC1.',
+		extraContent: h(D.TextInput, {
+			placeholder: 'VC2.…',
+			value: code,
+			onChange: (t: string) => {
+				setCode(t)
+				setError('')
+			},
+			autoFocus: !code,
+			autoCapitalize: 'none',
+			autoCorrect: false,
+			isClearable: true,
+			status: error ? 'error' : 'default',
+			errorMessage: error || undefined,
+		}),
+		actions: h(
+			D.Stack,
+			{ spacing: 8 },
+			h(D.AlertActionButton, { text: 'Import', variant: 'primary', disabled: !code.trim(), onPress: doImport }),
+			h(D.AlertActionButton, { text: 'Cancel', variant: 'secondary', onPress: close }),
+		),
+	})
 }
 
 function SavePresetAlert() {
