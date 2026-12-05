@@ -4,7 +4,7 @@
  * is bought or changed by the plugin. JavaScript and Discord components only (Android and iOS).
  */
 
-import { ActionSheetActionCreators, ToastActionCreators } from '@valenced/discord/actions'
+import { ActionSheetActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { BottomSheet } from '@valenced/externals/gorhom'
@@ -65,13 +65,34 @@ function allItems(): Item[] {
 	return out
 }
 
+let linkHandlers: Record<string, any> = {}
+
+/** Before Discord loads its item sheet, open the item the way a Shop link does (discord.com/shop#itemSkuId=…). */
+function openViaShopLink(item: Item): boolean {
+	const sku = item.product?.skuId ?? item.product?.sku_id ?? item.product?.id
+	if (!sku) return false
+	const url = `https://discord.com/shop#itemSkuId=${sku}`
+	for (const [name, mod] of Object.entries(linkHandlers)) {
+		const fns = [mod?.default, mod?.handleURL, mod?.handleIncomingURL, mod?.handleSupportedURL].filter(f => typeof f === 'function')
+		for (const fn of fns) {
+			try {
+				const r = fn(url)
+				if (r === false) continue
+				status = `Opened through ${name}.`
+				return true
+			} catch {}
+		}
+	}
+	return false
+}
+
 function open(item: Item) {
 	const fn = typeof openProduct === 'function' ? openProduct : openProduct?.default ?? openProduct?.openProductDetailsActionSheet
 	if (typeof fn !== 'function') {
-		status = `Couldn’t open items yet (opener: ${Object.keys(openProduct ?? {}).join(', ') || 'not loaded'}). Open any Shop item once, then try again.`
 		try {
-			;(ToastActionCreators as any).open('shop-search', { text: 'Tap any item in the Shop once, then search again. Discord loads item pages on first use.' })
+			;(ActionSheetActionCreators as any).hideActionSheet?.('shop-search')
 		} catch {}
+		if (!openViaShopLink(item)) status = `Couldn’t open items yet (link handlers: ${Object.keys(linkHandlers).join(', ') || 'none loaded'}).`
 		return
 	}
 	const attempts = [
@@ -156,13 +177,23 @@ const openSearch = () =>
 /** Discord's own icon button with Discord's magnifying glass, same style as the Shop's heart button. */
 function SearchButton() {
 	const Icon: any = lookupGeneratedIconComponent('MagnifyingGlassIcon') ?? lookupGeneratedIconComponent('SearchIcon')
-	return h(D.IconButton, {
-		icon: Icon ? h(Icon, {}) : undefined,
-		variant: 'secondary',
-		size: 'sm',
-		accessibilityLabel: 'Search the Shop',
-		onPress: openSearch,
-	})
+	// Discord's smallest IconButton is a bit taller than the Shop's heart and menu, so it's scaled down
+	// to their 30-point size and nudged down to line up with them.
+	return h(
+		ReactNative.View,
+		{ style: { width: 30, height: 30, marginTop: 8, alignItems: 'center', justifyContent: 'center' } },
+		h(
+			ReactNative.View,
+			{ style: { transform: [{ scale: 0.84 }] } },
+			h(D.IconButton, {
+				icon: Icon ? h(Icon, {}) : undefined,
+				variant: 'secondary',
+				size: 'sm',
+				accessibilityLabel: 'Search the Shop',
+				onPress: openSearch,
+			}),
+		),
+	)
 }
 
 let headerStatus = ''
@@ -313,6 +344,11 @@ export default plugin({
 				CategoryStore = e?.default ?? e
 				status = 'Ready. Search away.'
 			}) as unknown as () => unknown,
+			...['handleSupportedURL', 'handleURL', 'handleIncomingURL'].map(n =>
+				getModuleWithImportedPath(`modules/links/native/${n}.tsx`, (e: any) => {
+					linkHandlers[n] = e
+				}) as unknown as () => unknown,
+			),
 			getModuleWithImportedPath('modules/collectibles/native/openProductDetailsActionSheet.tsx', (e: any) => {
 				openProduct = e
 			}) as unknown as () => unknown,
