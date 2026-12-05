@@ -266,9 +266,9 @@ function GuideStep(props: { n: number; title: string; body: string; children?: a
 			ReactNative.View,
 			{ style: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 } },
 			h(D.Text, { variant: 'heading-md/bold', color: 'text-brand' }, String(props.n)),
-			h(D.Text, { variant: 'heading-md/semibold', color: 'header-primary', style: { flex: 1 } }, props.title),
+			h(D.Text, { variant: 'heading-md/semibold', style: { flex: 1 } }, props.title),
 		),
-		h(D.Text, { variant: 'text-sm/normal', color: 'text-normal' }, props.body),
+		h(D.Text, { variant: 'text-sm/normal' }, props.body),
 		props.children ? h(ReactNative.View, { style: { marginTop: 12 } }, props.children) : null,
 	)
 }
@@ -339,7 +339,7 @@ function FishGuideSheet() {
 		h(
 			D.Card,
 			null,
-			h(D.Text, { variant: 'text-sm/semibold', color: 'header-primary', style: { marginBottom: 4 } }, 'Keep it fair'),
+			h(D.Text, { variant: 'text-sm/semibold', style: { marginBottom: 4 } }, 'Keep it fair'),
 			h(
 				D.Text,
 				{ variant: 'text-sm/normal', color: 'text-muted' },
@@ -446,7 +446,7 @@ function BuilderExtras({ s, tweak, refresh }: { s: VcState; tweak: (what: string
 	return h(
 		D.Stack,
 		{ spacing: 16 },
-		h(D.Text, { variant: 'text-md/semibold', color: 'header-primary', style: { marginTop: 8 } }, 'Effects'),
+		h(D.Text, { variant: 'text-md/semibold', style: { marginTop: 8 } }, 'Effects'),
 		h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, 'Mix any of these in, as much as you want.'),
 		...names.map((name, i) =>
 			h(SliderCard, {
@@ -464,7 +464,7 @@ function BuilderExtras({ s, tweak, refresh }: { s: VcState; tweak: (what: string
 				},
 			}),
 		),
-		h(D.Text, { variant: 'text-md/semibold', color: 'header-primary', style: { marginTop: 8 } }, 'Tone'),
+		h(D.Text, { variant: 'text-md/semibold', style: { marginTop: 8 } }, 'Tone'),
 		h(SliderCard, { label: 'Bass', valueText: db(s.bass ?? 0), value: s.bass ?? 0, min: -12, max: 12, step: 1, onChange: (v: number) => tweak('bass', v) }),
 		h(SliderCard, { label: 'Treble', valueText: db(s.treble ?? 0), value: s.treble ?? 0, min: -12, max: 12, step: 1, onChange: (v: number) => tweak('treble', v) }),
 		h(D.Button, {
