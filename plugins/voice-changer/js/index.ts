@@ -783,6 +783,7 @@ function renderVoiceButton(template: any, args: any[]) {
 	return h(FallbackButton)
 }
 
+let lastKeys = ''
 const buttonTypes: Record<string, any> = {}
 const isType = (el: any, name: string) => {
 	// The Soundboard button is patched, so compare against what its module exports now.
@@ -802,6 +803,8 @@ function insertIntoRow(el: any, depth = 0): any {
 	if (!kids.length) return null
 	const known = ['soundboard', 'mic', 'screenshare', 'video', 'disconnect']
 	if (kids.some(k => known.some(n => isType(k, n)))) {
+		// Not on the "Join Voice" bar: that row only has the mic and chat buttons.
+		if (!kids.some(k => ['soundboard', 'screenshare', 'video', 'disconnect'].some(n => isType(k, n)))) return null
 		if (kids.some(isOurs)) return el
 		const sb = kids.findIndex(k => isType(k, 'soundboard'))
 		const ours = sb >= 0 ? React.cloneElement(kids[sb], { key: 'vc-voicechanger', vcVoiceChanger: true }) : h(FallbackButton, { key: 'vc-voicechanger' })
@@ -836,10 +839,13 @@ function addButton(list: any): any {
 		return list
 	}
 	if (list.some(b => b?.key === OUR_KEY)) return list
-	// Only in a call: the bar before joining ("Join Voice") has no hang up button.
-	if (!list.some(b => b?.key === 'connected-disconnect')) return list
+	lastKeys = list.map(b => b?.key).join(', ')
+	// Only in a call. The bar before joining ("Join Voice") has a connect button and no call buttons.
+	const keys: string[] = list.map(b => String(b?.key ?? ''))
+	const inCall = keys.some(k => /soundboard|screenshare|video|disconnect|hangup/i.test(k)) && !keys.some(k => /join|connect(?!ed)/i.test(k.replace(/^connected-/, '')))
+	if (!inCall) return list
 	const soundboard = list.find(b => b?.key === 'connected-soundboard')
-	const template = soundboard ?? list.find(b => b && b.key !== 'connected-disconnect' && typeof b.render === 'function') ?? list[0]
+	const template = soundboard ?? list.find(b => b && !/disconnect/.test(b.key) && typeof b.render === 'function') ?? list[0]
 	if (!template) return list
 	const ours = { ...template, key: OUR_KEY, render: (...args: any[]) => renderVoiceButton(soundboard, args) }
 	const out = [...list]
@@ -895,6 +901,7 @@ function Settings() {
 		{ contentContainerStyle: { padding: 16, gap: 12 } },
 		h(D.Text, { variant: 'text-md/normal' }, 'In a voice call, tap the voice button in the call controls (next to hang up). You can also open it from here any time.'),
 		h(D.Button, { text: 'Open Voice Changer', variant: 'primary', size: 'lg', onPress: openMain }),
+		h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Call buttons last seen: ${lastKeys || 'none yet (join a call first)'}`),
 	)
 }
 
