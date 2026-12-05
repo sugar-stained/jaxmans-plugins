@@ -842,7 +842,7 @@ function addButton(list: any): any {
 	lastKeys = list.map(b => b?.key).join(', ')
 	// Only in a call. The bar before joining ("Join Voice") has a connect button and no call buttons.
 	const keys: string[] = list.map(b => String(b?.key ?? ''))
-	const inCall = keys.some(k => /soundboard|screenshare|video|disconnect|hangup/i.test(k)) && !keys.some(k => /join|connect(?!ed)/i.test(k.replace(/^connected-/, '')))
+	const inCall = keys.some(k => /soundboard|screenshare|video|disconnect|hangup/i.test(k)) && !keys.some(k => /join|^connect(?!ed)/i.test(k.replace(/^(dis)?connected-/, '')))
 	if (!inCall) return list
 	const soundboard = list.find(b => b?.key === 'connected-soundboard')
 	const template = soundboard ?? list.find(b => b && !/disconnect/.test(b.key) && typeof b.render === 'function') ?? list[0]
