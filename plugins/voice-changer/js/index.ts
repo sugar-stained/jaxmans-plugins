@@ -783,6 +783,46 @@ function renderVoiceButton(template: any, args: any[]) {
 	return h(FallbackButton)
 }
 
+const buttonTypes: Record<string, any> = {}
+const isType = (el: any, name: string) => {
+	// The Soundboard button is patched, so compare against what its module exports now.
+	const t = name === 'soundboard' ? soundboardExports?.default : buttonTypes[name]
+	return !!t && (el?.type === t || el?.type?.type === t)
+}
+const isOurs = (el: any) => !!el?.props?.vcVoiceChanger || (typeof el?.key === 'string' && el.key.includes('voicechanger'))
+
+/**
+ * Some call layouts (group and DM calls) draw the buttons straight from a component instead of the
+ * button list. Finds the row holding Discord's call buttons and puts the voice button after the
+ * Soundboard (or before hang up, or at the end).
+ */
+function insertIntoRow(el: any, depth = 0): any {
+	if (!React.isValidElement(el) || depth > 6) return null
+	const kids: any[] = React.Children.toArray((el.props as any).children)
+	if (!kids.length) return null
+	const known = ['soundboard', 'mic', 'screenshare', 'video', 'disconnect']
+	if (kids.some(k => known.some(n => isType(k, n)))) {
+		if (kids.some(isOurs)) return el
+		const sb = kids.findIndex(k => isType(k, 'soundboard'))
+		const ours = sb >= 0 ? React.cloneElement(kids[sb], { key: 'vc-voicechanger', vcVoiceChanger: true }) : h(FallbackButton, { key: 'vc-voicechanger' })
+		const hang = kids.findIndex(k => isType(k, 'disconnect'))
+		const at = sb >= 0 ? sb + 1 : hang >= 0 ? hang : kids.length
+		const out = [...kids]
+		out.splice(at, 0, ours)
+		return React.cloneElement(el, {}, ...out)
+	}
+	for (let i = 0; i < kids.length; i++) {
+		const r = insertIntoRow(kids[i], depth + 1)
+		if (r) {
+			if (r === kids[i]) return el
+			const out = [...kids]
+			out[i] = r
+			return React.cloneElement(el, {}, ...out)
+		}
+	}
+	return null
+}
+
 /** Adds our button before "disconnect" and spreads the row evenly over the same width. */
 function addButton(list: any): any {
 	if (!Array.isArray(list)) {
@@ -796,6 +836,8 @@ function addButton(list: any): any {
 		return list
 	}
 	if (list.some(b => b?.key === OUR_KEY)) return list
+	// Only in a call: the bar before joining ("Join Voice") has no hang up button.
+	if (!list.some(b => b?.key === 'connected-disconnect')) return list
 	const soundboard = list.find(b => b?.key === 'connected-soundboard')
 	const template = soundboard ?? list.find(b => b && b.key !== 'connected-disconnect' && typeof b.render === 'function') ?? list[0]
 	if (!template) return list
@@ -862,6 +904,33 @@ export default plugin({
 		cleanups.push(
 			getModuleWithImportedPath(HOOK_PATH, (exports: any) => {
 				cleanups.push(after(exports, 'default', addButton))
+			}) as unknown as () => unknown,
+		)
+		const B = 'modules/voice_panel/native/controls/buttons/'
+		for (const [name, file] of [
+			['mic', 'VoicePanelMicButton'],
+			['screenshare', 'VoicePanelScreenshareButton'],
+			['video', 'VoicePanelVideoButton'],
+			['disconnect', 'VoicePanelDisconnectCancelButton'],
+		])
+			cleanups.push(
+				getModuleWithImportedPath(`${B}${file}.tsx`, (e: any) => {
+					buttonTypes[name] = e?.default
+				}) as unknown as () => unknown,
+			)
+		cleanups.push(
+			getModuleWithImportedPath('modules/voice_panel/native/controls/VoicePanelVoiceControlsButtons.tsx', (e: any) => {
+				const key = typeof e?.default === 'function' ? 'default' : Object.keys(e ?? {}).find(k => typeof e[k] === 'function')
+				if (!key) return
+				cleanups.push(
+					after(e, key, (result: any) => {
+						try {
+							return insertIntoRow(result) ?? result
+						} catch {
+							return result
+						}
+					}),
+				)
 			}) as unknown as () => unknown,
 		)
 		cleanups.push(
