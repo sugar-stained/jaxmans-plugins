@@ -780,9 +780,20 @@ function renderVoiceButton(template: any, args: any[]) {
 		lastRendered = `args: ${String(args[0])} | wrapperSpecs ${desc(args[1]?.wrapperSpecs)} | props ${desc(args[1]?.props)}`.slice(0, 900)
 		if (template?.key === 'connected-soundboard') {
 			const el: any = template.render(...args)
+			const own: any = soundboardOriginalRender ? soundboardOriginalRender(...args) : null
+			const elDesc = (e: any, d = 0): string =>
+				React.isValidElement(e)
+					? `${typeName((e as any).type)}[${Object.entries((e as any).props ?? {})
+							.filter(([k]) => k !== 'children')
+							.map(([k, v]) => `${k}=${desc(v, 1)}`)
+							.join(';')
+							.slice(0, 260)}]${d < 2 ? `(${React.Children.toArray((e as any).props?.children).map(c => elDesc(c, d + 1)).join(' ')})` : ''}`
+					: String(e)
+			lastRendered += ` || ours: ${elDesc(el)}`.slice(0, 500)
 			if (React.isValidElement(el)) {
 				const type: any = (el as any).type
 				const isSoundboard = type === soundboardExports?.default || type?.name === 'SoundboardButton'
+				lastRendered += ` isSB=${isSoundboard}`
 				return isSoundboard ? React.cloneElement(el, { vcVoiceChanger: true }) : restyle(el)
 			}
 		}
@@ -796,6 +807,7 @@ function renderVoiceButton(template: any, args: any[]) {
 let lastKeys = ''
 let lastFields = ''
 let lastRendered = ''
+let soundboardOriginalRender: any = null
 const buttonTypes: Record<string, any> = {}
 const isType = (el: any, name: string) => {
 	// The Soundboard button is patched, so compare against what its module exports now.
@@ -880,6 +892,7 @@ function addButton(list: any): any {
 	const inCall = keys.some(k => /soundboard|screenshare|video|disconnect|hangup/i.test(k)) && !keys.some(k => /join|^connect(?!ed)/i.test(k.replace(/^(dis)?connected-/, '')))
 	if (!inCall) return list
 	const soundboard = list.find(b => b?.key === 'connected-soundboard')
+	if (soundboard) soundboardOriginalRender = null
 	const template = soundboard ?? list.find(b => b && !/disconnect/.test(b.key) && typeof b.render === 'function') ?? list[0]
 	if (!template) return list
 	const ours = { ...template, key: OUR_KEY, render: (...args: any[]) => renderVoiceButton(soundboard, args) }
@@ -953,7 +966,7 @@ function Settings() {
 		{ contentContainerStyle: { padding: 16, gap: 12 } },
 		h(D.Text, { variant: 'text-md/normal' }, 'In a voice call, tap the voice button in the call controls (next to hang up). You can also open it from here any time.'),
 		h(D.Button, { text: 'Open Voice Changer', variant: 'primary', size: 'lg', onPress: openMain }),
-		h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Call buttons last seen: ${lastKeys || 'none yet (join a call first)'} · voice button drawn ${renderCalls}× · row: ${lastTree || 'not seen'} · ${lastRendered} · fields: ${lastFields}`),
+		h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Call buttons last seen: ${lastKeys || 'none yet (join a call first)'} · voice button drawn ${renderCalls}× · row: ${lastTree || 'not seen'} · ${lastRendered}`),
 	)
 }
 
