@@ -321,13 +321,26 @@
       "description": "Stops the sticker picker from lagging. Animated stickers sit still in the picker and still move everywhere else.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.smoothstickers@0.1.0.zip",
           "sha256": "0ba1c2f0526a66237df738cad3ee21bbd13ab1d0e296409c5f415368de0d3974",
           "size": 2125,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.1.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.smoothstickers@0.1.1.zip",
+          "sha256": "a5b0413d938bf2e095ce2bb8b35f1e01fe66e8095d74a12f6a4dae9e83c23b29",
+          "size": 3087,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
