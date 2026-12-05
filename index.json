@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Jaxman's Plugins",
-  "description": "Plugins for Valenced by jaxman.",
+  "description": "Voice Changer, Custom Home Icon, Recent Activity and Birthdays for Valenced.",
   "plugins": {
     "jaxman.birthdays": {
       "name": "Birthdays",
@@ -126,6 +126,29 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.recentactivity@0.1.0.zip",
           "sha256": "72ea9891955338a996cbc26ee1d0dd08b8d1cbbc9fb2fbd002360dee9a5c69fc",
           "size": 1441,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "jaxman.voicechanger": {
+      "name": "Voice Changer",
+      "description": "Changes your mic in voice calls. Voice changer for calls: Off, Deep, Robot, Baby, High pitched, Annoying, Cave, Underwater, Walkie talkie, Demon, Alien, Glitch, Megaphone presets plus pitch, formant, distortion and volume sliders, your own shareable presets, hear yourself, and play songs into the call.",
+      "author": "jaxman1306 (https://github.com/jaxman1306)",
+      "channels": {
+        "latest": "0.17.0"
+      },
+      "versions": {
+        "0.17.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@0.17.0.zip",
+          "sha256": "498229b4e6abd36839c2919fa2d4efa75fc56e71435b48849f065550c25eff80",
+          "size": 90404,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
