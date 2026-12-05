@@ -1,5 +1,15 @@
 # Jaxman's Plugins for Valenced
 
+Repo link for Valenced: `https://sugar-stained.github.io/jaxmans-plugins/index.json`
+
+Made with Claude (AI). Feel free to fork or rewrite, just credit this repo.
+
+## Voice Changer (Android; iOS in progress)
+
+Change your voice live in Discord calls from a button in the call bar. Voices: Mommy, Deep, Robot, Baby, High pitched, Annoying, plus Cave, Underwater, Walkie talkie, Demon, Alien, Glitch and Megaphone. Fine-tune sliders (pitch, voice size, distortion, volume, robot), Hear yourself, play songs into the call, presets with share codes. All UI is Discord's own components; audio never leaves the phone.
+
+How it works: a native library hooks Discord's microphone (OpenSL ES) and runs the voice effects in C (`plugins/voice-changer/native`). The same C code is used by the iOS tweak in `ios-tweak/`.
+
 ## Custom Home Icon
 
 Replaces the Discord logo on the home button (top of the server list, opens your DMs) with any image you choose. Animated GIFs work.
