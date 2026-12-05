@@ -25,7 +25,133 @@ const InPicker = React.createContext(false)
 // Discord's sticker component reads different names in different versions, so all of them are set.
 const STILL = { animate: false, shouldAnimate: false, disableAnimation: true, disableAnimations: true, autoplay: false, autoPlay: false }
 
-const seen = { rows: 0, stickers: 0, lottie: 0, props: '' }
+const seen = { rows: 0, stickers: 0, lottie: 0, props: '', urls: 0, flags: 0, rowShape: '', utils: '' }
+
+/** True while Discord is building the sticker picker (its list data or one of its rows). */
+let building = 0
+
+/** Animated sticker links become their still version: Discord's CDN serves the first frame. */
+function stillUrl(u: string): string {
+	if (!/\/stickers\//.test(u)) return u
+	let out = u.replace(/passthrough=true/g, 'passthrough=false')
+	if (!/passthrough=/.test(out) && /\.(png|gif|webp)(\?|$)/.test(out)) out += (out.includes('?') ? '&' : '?') + 'passthrough=false'
+	if (out !== u) seen.urls++
+	return out
+}
+
+const ANIM_KEY = /^(animate|animated|shouldAnimate|isAnimated|autoPlay|autoplay|playing|isPlaying|animateSticker|animateStickers|shouldAnimateSticker)$/
+
+/** Turns off animation flags and swaps animated links, in props Discord hands to its picker views. */
+function stillValue(v: any, depth: number): any {
+	if (depth > 5 || v === null || v === undefined) return v
+	if (typeof v === 'string') return stillUrl(v)
+	if (Array.isArray(v)) return v.length > 400 ? v : v.map(x => stillValue(x, depth + 1))
+	if (typeof v !== 'object' || React.isValidElement(v) || typeof v.then === 'function') return v
+	const proto = Object.getPrototypeOf(v)
+	if (proto !== Object.prototype && proto !== null) return v
+	let changed = false
+	const out: any = {}
+	for (const k of Object.keys(v)) {
+		let nv = v[k]
+		if (ANIM_KEY.test(k) && nv === true) {
+			nv = false
+			seen.flags++
+		} else nv = stillValue(nv, depth + 1)
+		if (nv !== v[k]) changed = true
+		out[k] = nv
+	}
+	return changed ? out : v
+}
+
+/** Walks what a picker row draws and makes every view's props still. */
+function stillTree(el: any, depth = 0): any {
+	if (!React.isValidElement(el) || depth > 6) return el
+	const props: any = (el as any).props ?? {}
+	const next: any = {}
+	let changed = false
+	for (const k of Object.keys(props)) {
+		if (k === 'children') continue
+		const v = props[k]
+		const nv = ANIM_KEY.test(k) && v === true ? ((seen.flags++), false) : stillValue(v, 1)
+		if (nv !== v) {
+			next[k] = nv
+			changed = true
+		}
+	}
+	const kids = props.children
+	let newKids = kids
+	if (kids !== undefined) {
+		const arr = React.Children.toArray(kids)
+		const mapped = arr.map(k => stillTree(k, depth + 1))
+		if (mapped.some((m, i) => m !== arr[i])) {
+			newKids = mapped
+			changed = true
+		}
+	}
+	if (!changed) return el
+	return Array.isArray(newKids) ? React.cloneElement(el, next, ...newKids) : React.cloneElement(el, next, newKids)
+}
+
+const typeName = (t: any): string => (typeof t === 'string' ? t : t?.displayName ?? t?.name ?? t?.type?.name ?? t?.render?.name ?? '?')
+function shape(el: any, depth = 0): string {
+	if (!React.isValidElement(el) || depth > 3) return ''
+	const p: any = (el as any).props ?? {}
+	const kids = React.Children.toArray(p.children).map(k => shape(k, depth + 1)).filter(Boolean)
+	return `${typeName((el as any).type)}[${Object.keys(p).filter(k => k !== 'children').join(',')}]${kids.length ? `(${kids.slice(0, 4).join(' ')})` : ''}`
+}
+
+/** Runs a Discord function with "building the picker" turned on. */
+function wrapBuilding(obj: any, key: string, after?: (out: any) => any) {
+	const orig = obj[key]
+	if (typeof orig !== 'function') return
+	const wrapped = function (this: any, ...a: any[]) {
+		if (!pauseOn()) return orig.apply(this, a)
+		building++
+		try {
+			const out = orig.apply(this, a)
+			return after ? after(out) : out
+		} finally {
+			building--
+		}
+	}
+	Object.assign(wrapped, orig)
+	obj[key] = wrapped
+	cleanups.push(() => {
+		if (obj[key] === wrapped) obj[key] = orig
+	})
+}
+
+/** Discord's sticker helpers: while the picker is being built, nothing animates and links are still. */
+function hookUtils(exports: any) {
+	for (const k of Object.keys(exports ?? {})) {
+		const fn = exports[k]
+		if (typeof fn !== 'function') continue
+		if (/^shouldAnimate/i.test(k)) {
+			seen.utils += `${k} `
+			const orig = fn
+			const w = function (this: any, ...a: any[]) {
+				return building > 0 ? false : orig.apply(this, a)
+			}
+			Object.assign(w, orig)
+			exports[k] = w
+			cleanups.push(() => {
+				if (exports[k] === w) exports[k] = orig
+			})
+		} else if (/(Asset|Sticker|Media)(Url|URL|Src|Source)/.test(k)) {
+			seen.utils += `${k} `
+			const orig = fn
+			const w = function (this: any, ...a: any[]) {
+				const out = orig.apply(this, a)
+				return building > 0 ? stillValue(out, 0) : out
+			}
+			Object.assign(w, orig)
+			exports[k] = w
+			cleanups.push(() => {
+				if (exports[k] === w) exports[k] = orig
+			})
+		}
+	}
+}
 const cleanups: Array<() => unknown> = []
 
 /** The function to patch for a component export, whether plain or wrapped in React.memo. */
@@ -40,17 +166,10 @@ function target(exports: any): [any, string] | null {
 function hookRow(exports: any) {
 	const t = target(exports)
 	if (!t) return
-	// Everything the row draws is marked as "in the picker".
-	const orig = t[0][t[1]]
-	const wrapped = function (this: any, ...a: any[]) {
+	wrapBuilding(t[0], t[1], out => {
 		seen.rows++
-		const out = orig.apply(this, a)
-		return pauseOn() ? h(InPicker.Provider, { value: true }, out) : out
-	}
-	Object.assign(wrapped, orig)
-	t[0][t[1]] = wrapped
-	cleanups.push(() => {
-		if (t[0][t[1]] === wrapped) t[0][t[1]] = orig
+		if (!seen.rowShape) seen.rowShape = shape(out).slice(0, 500)
+		return h(InPicker.Provider, { value: true }, stillTree(out))
 	})
 }
 
@@ -111,7 +230,7 @@ function Settings() {
 			D.Text,
 			{ variant: 'text-xs/normal', color: 'text-muted' },
 			seen.rows
-				? `Working: ${seen.stickers + seen.lottie} stickers kept still so far.${seen.props ? ` (sticker info: ${seen.props})` : ''}`
+				? `Picker rows: ${seen.rows} · still links: ${seen.urls} · flags off: ${seen.flags} · stickers: ${seen.stickers + seen.lottie} · helpers: ${seen.utils || 'none'} · row: ${seen.rowShape}`
 				: 'Open the sticker picker once, then come back here to check it’s working.',
 		),
 	)
@@ -123,6 +242,14 @@ export default plugin({
 		cleanups.push(getModuleWithImportedPath('modules/stickers/native/StickerPickerListRow.tsx', hookRow) as unknown as () => unknown)
 		cleanups.push(getModuleWithImportedPath('modules/stickers/native/Sticker.tsx', hookSticker) as unknown as () => unknown)
 		cleanups.push(getModuleWithImportedPath('modules/stickers/native/NativeLottieView.tsx', hookLottie) as unknown as () => unknown)
+		for (const path of ['modules/stickers/StickersUtils.tsx', 'modules/stickers/native/StickersUtils.tsx'])
+			cleanups.push(getModuleWithImportedPath(path, hookUtils) as unknown as () => unknown)
+		cleanups.push(
+			getModuleWithImportedPath('modules/stickers/native/useStickerPickerListData.tsx', (e: any) => {
+				const t = target(e)
+				if (t) wrapBuilding(t[0], t[1], out => stillValue(out, 0))
+			}) as unknown as () => unknown,
+		)
 	},
 	stop() {
 		for (const c of cleanups.splice(0)) {
