@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Jaxman's Plugins",
-  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Translate and Shop Search for Valenced.",
+  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Translate, Shop Search and Smooth Stickers for Valenced.",
   "plugins": {
     "jaxman.birthdays": {
       "name": "Birthdays",
@@ -305,6 +305,29 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.shopsearch@0.3.8.zip",
           "sha256": "64b177f80d198939202b82ae594e3de37ad213b45bb00c5da17651d63aef7b77",
           "size": 3832,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "jaxman.smoothstickers": {
+      "name": "Smooth Stickers",
+      "description": "Stops the sticker picker from lagging. Animated stickers sit still in the picker and still move everywhere else.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.smoothstickers@0.1.0.zip",
+          "sha256": "0ba1c2f0526a66237df738cad3ee21bbd13ab1d0e296409c5f415368de0d3974",
+          "size": 2125,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
