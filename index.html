@@ -1,91 +1,318 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-color-mode="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jaxman's Plugins for Valenced</title>
-<meta name="description" content="Plugins for Valenced, the Discord mod for Android and iOS.">
+<meta name="description" content="Voice Changer, Custom Home Icon, Recent Activity and Birthdays for Valenced, the Discord mod for Android and iOS.">
 <style>
-:root{--bg:#0d1117;--card:#161b22;--line:#262d38;--text:#e6edf3;--muted:#8b949e;--accent:#7c8cff;--accent2:#a78bfa}
+/* GitHub dark (Primer) colours and components, written by hand so the page has no outside files. */
+:root{
+  --bg:#0d1117;--bg-subtle:#161b22;--bg-inset:#010409;--border:#30363d;--border-muted:#21262d;
+  --fg:#e6edf3;--fg-muted:#7d8590;--accent:#2f81f7;--accent-fg:#4493f8;
+  --success:#238636;--success-hover:#2ea043;--done:#8957e5;--attention:#d29922;--open:#3fb950;
+  --btn:#21262d;--btn-hover:#30363d;--btn-border:rgba(240,246,252,.1);
+}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1c2140 0%,transparent 60%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
-a{color:var(--accent)}
-.wrap{max-width:880px;margin:0 auto;padding:0 20px}
-header{border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:14px;height:64px}
-.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:800;color:#0d1117}
-.brand b{display:block;line-height:1.1}.brand small{color:var(--muted)}
-nav{margin-left:auto;display:flex;gap:6px}
-nav a{color:var(--text);text-decoration:none;padding:6px 12px;border-radius:999px;font-weight:600;font-size:15px}
-nav a:hover{background:var(--card)}
-.hero{padding:56px 0 28px}
-h1{font-size:clamp(32px,6vw,48px);line-height:1.1;margin:0 0 12px;letter-spacing:-.02em}
-.hero p{color:var(--muted);margin:0 0 24px;max-width:560px}
-.copy{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 16px;max-width:560px}
-.copy code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 16px;background:var(--accent);color:#0d1117;cursor:pointer}
-button:active{transform:scale(.97)}
-h2{font-size:22px;margin:40px 0 14px}
-.grid{display:grid;gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
-.card h3{margin:0;font-size:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pill{font-size:12px;font-weight:700;color:var(--accent);border:1px solid #2f3a66;background:#1a2040;border-radius:999px;padding:1px 8px}
-.card p{margin:8px 0 0;color:var(--muted)}
-ol{color:var(--muted);padding-left:20px}ol b{color:var(--text)}
-footer{border-top:1px solid var(--line);margin-top:56px;padding:24px 0;color:var(--muted);font-size:14px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+a{color:var(--accent-fg);text-decoration:none}a:hover{text-decoration:underline}
+code,.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:12px}
+svg.oct{fill:currentColor;vertical-align:text-bottom;flex-shrink:0}
+
+/* top bar */
+.header{background:var(--bg-inset);border-bottom:1px solid var(--border-muted);padding:16px 0}
+.wrap{max-width:1012px;margin:0 auto;padding:0 16px}
+.header .wrap{display:flex;align-items:center;gap:12px}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#8957e5,#2f81f7);display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff;border:1px solid var(--border)}
+.crumbs{font-size:20px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.crumbs .owner{color:var(--accent-fg)}.crumbs .sep{color:var(--fg-muted)}.crumbs b{color:var(--accent-fg);font-weight:600}
+.Label{display:inline-block;padding:0 7px;font-size:12px;font-weight:500;line-height:18px;border:1px solid var(--border);border-radius:2em;color:var(--fg-muted)}
+.header .actions{margin-left:auto;display:flex;gap:8px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:5px 16px;font-size:14px;font-weight:500;line-height:20px;white-space:nowrap;color:var(--fg);background:var(--btn);border:1px solid var(--btn-border);border-radius:6px;cursor:pointer;font-family:inherit;text-decoration:none!important}
+.btn:hover{background:var(--btn-hover);border-color:#8b949e}
+.btn-primary{background:var(--success);color:#fff;border-color:rgba(240,246,252,.1)}
+.btn-primary:hover{background:var(--success-hover);border-color:rgba(240,246,252,.1)}
+.btn-sm{padding:3px 12px;font-size:12px}
+
+/* tabs */
+.tabs{border-bottom:1px solid var(--border-muted);background:var(--bg-inset)}
+.tabs .wrap{display:flex;gap:8px;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:8px;padding:8px 8px 10px;margin-bottom:-1px;color:var(--fg);border-bottom:2px solid transparent;font-size:14px;white-space:nowrap;cursor:pointer;background:none;border-top:0;border-left:0;border-right:0;font-family:inherit}
+.tab:hover{text-decoration:none;border-bottom-color:var(--border)}
+.tab[aria-selected=true]{border-bottom-color:#f78166;font-weight:600}
+.tab svg{color:var(--fg-muted)}
+.Counter{display:inline-block;min-width:20px;padding:0 6px;font-size:12px;font-weight:500;line-height:18px;text-align:center;background:rgba(110,118,129,.4);border-radius:2em}
+
+/* layout */
+main .wrap{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:24px;padding-top:24px;padding-bottom:48px}
+@media (max-width:860px){main .wrap{grid-template-columns:1fr}.header .actions{display:none}}
+.Box{border:1px solid var(--border);border-radius:6px;background:var(--bg)}
+.Box-header{padding:12px 16px;background:var(--bg-subtle);border-bottom:1px solid var(--border);border-radius:6px 6px 0 0;display:flex;align-items:center;gap:8px;font-weight:600}
+.Box-row{padding:16px;border-top:1px solid var(--border-muted)}
+.Box-row:first-of-type{border-top:0}
+.Box-body{padding:24px 32px}
+@media (max-width:600px){.Box-body{padding:16px}}
+.markdown h1{font-size:2em;font-weight:600;margin:0 0 16px;padding-bottom:.3em;border-bottom:1px solid var(--border-muted)}
+.markdown h2{font-size:1.5em;font-weight:600;margin:24px 0 16px;padding-bottom:.3em;border-bottom:1px solid var(--border-muted)}
+.markdown p,.markdown ul,.markdown ol{margin:0 0 16px}
+.markdown li+li{margin-top:4px}
+.markdown code{padding:.2em .4em;background:rgba(110,118,129,.4);border-radius:6px}
+.markdown .note{padding:8px 16px;border-left:4px solid #1f6feb;margin:0 0 16px;color:var(--fg)}
+.markdown .note b{color:var(--accent-fg)}
+
+/* clone-style copy box */
+.copybox{display:flex;align-items:stretch;border:1px solid var(--border);border-radius:6px;overflow:hidden;margin:8px 0}
+.copybox input{flex:1;min-width:0;background:var(--bg-inset);color:var(--fg);border:0;padding:5px 12px;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none}
+.copybox button{border:0;border-left:1px solid var(--border);border-radius:0;background:var(--btn);color:var(--fg-muted);padding:0 10px;cursor:pointer}
+.copybox button:hover{background:var(--btn-hover);color:var(--fg)}
+
+/* sidebar */
+.side h2{font-size:16px;font-weight:600;margin:0 0 12px}
+.side section{padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid var(--border-muted)}
+.side section:last-child{border-bottom:0}
+.side p{margin:0 0 12px;font-size:16px}
+.side .meta{display:flex;align-items:center;gap:8px;color:var(--fg-muted);margin-top:8px}
+.side .meta a{color:var(--fg-muted)}.side .meta a:hover{color:var(--accent-fg)}
+.topics{display:flex;flex-wrap:wrap;gap:6px}
+.topic{display:inline-block;padding:0 10px;font-size:12px;font-weight:500;line-height:22px;color:var(--accent-fg);background:rgba(56,139,253,.1);border-radius:2em}
+.langbar{display:flex;height:8px;border-radius:6px;overflow:hidden;margin-bottom:8px}
+.langs{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+
+/* plugin rows */
+.plugin{display:flex;gap:12px}
+.plugin .icon{width:40px;height:40px;border-radius:8px;background:var(--bg-subtle);border:1px solid var(--border);display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.plugin h3{margin:0;font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plugin p{margin:4px 0 0;color:var(--fg-muted)}
+.plugin .tags{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+
+/* roadmap board */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:860px){.board{grid-template-columns:1fr}}
+.col{background:var(--bg-subtle);border:1px solid var(--border);border-radius:6px;display:flex;flex-direction:column;min-height:120px}
+.col-head{padding:12px 16px;display:flex;align-items:center;gap:8px;font-weight:600;border-bottom:1px solid var(--border)}
+.col-body{padding:8px;display:flex;flex-direction:column;gap:8px}
+.card{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px}
+.card b{display:flex;align-items:center;gap:6px;font-weight:600}
+.card p{margin:4px 0 0;color:var(--fg-muted);font-size:13px}
+.full{grid-column:1/-1}
+
+/* commits */
+.commit{display:flex;gap:12px;align-items:flex-start}
+.commit .msg{font-weight:600;color:var(--fg)}
+.commit .when{color:var(--fg-muted);font-size:12px}
+.commit .sha{margin-left:auto}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--bg-subtle);border:1px solid var(--border);color:var(--fg);padding:8px 16px;border-radius:6px;opacity:0;transition:opacity .15s;pointer-events:none}
 .toast.show{opacity:1}
+footer{border-top:1px solid var(--border-muted);padding:32px 0;color:var(--fg-muted);font-size:12px}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <div class="logo">J</div>
-  <div class="brand"><b>Jaxman's Plugins</b><small>plugins for Valenced</small></div>
-  <nav><a href="#plugins">Plugins</a><a href="#install">Install</a><a id="src" href="#">Source</a></nav>
-</div></header>
+<svg width="0" height="0" style="position:absolute">
+  <!-- Octicons (MIT, GitHub) -->
+  <symbol id="i-repo" viewBox="0 0 16 16"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 16 16"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"/></symbol>
+  <symbol id="i-package" viewBox="0 0 16 16"><path d="m8.878.392 5.25 3.045c.54.314.872.89.872 1.514v6.098a1.75 1.75 0 0 1-.872 1.514l-5.25 3.045a1.75 1.75 0 0 1-1.756 0l-5.25-3.045A1.75 1.75 0 0 1 1 11.049V4.951c0-.624.332-1.201.872-1.514L7.122.392a1.75 1.75 0 0 1 1.756 0ZM7.875 1.69l-4.63 2.685L8 7.133l4.755-2.758-4.63-2.685a.248.248 0 0 0-.25 0ZM2.5 5.677v5.372c0 .09.047.171.125.216l4.625 2.683V8.432Zm6.25 8.271 4.625-2.683a.25.25 0 0 0 .125-.216V5.677L8.75 8.432Z"/></symbol>
+  <symbol id="i-project" viewBox="0 0 16 16"><path d="M1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25V1.75C0 .784.784 0 1.75 0ZM1.5 1.75v12.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25H1.75a.25.25 0 0 0-.25.25ZM11.75 3a.75.75 0 0 1 .75.75v7.5a.75.75 0 0 1-1.5 0v-7.5a.75.75 0 0 1 .75-.75Zm-8.25.75a.75.75 0 0 1 1.5 0v5.5a.75.75 0 0 1-1.5 0ZM8 3a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 3Z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 16 16"><path d="m.427 1.927 1.215 1.215a8.002 8.002 0 1 1-1.6 5.685.75.75 0 1 1 1.493-.154 6.5 6.5 0 1 0 1.18-4.458l1.358 1.358A.25.25 0 0 1 3.896 6H.25A.25.25 0 0 1 0 5.75V2.104a.25.25 0 0 1 .427-.177ZM7.75 4a.75.75 0 0 1 .75.75v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5A.75.75 0 0 1 7.75 4Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 16 16"><path d="m11.28 3.22 4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L13.94 8l-3.72-3.72a.749.749 0 0 1 .326-1.275.749.749 0 0 1 .734.215Zm-6.56 0a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042L2.06 8l3.72 3.72a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L.47 8.53a.75.75 0 0 1 0-1.06Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 16 16"><path d="M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></symbol>
+  <symbol id="i-commit" viewBox="0 0 16 16"><path d="M11.93 8.5a4.002 4.002 0 0 1-7.86 0H.75a.75.75 0 0 1 0-1.5h3.32a4.002 4.002 0 0 1 7.86 0h3.32a.75.75 0 0 1 0 1.5Zm-1.43-.75a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/></symbol>
+  <symbol id="i-device" viewBox="0 0 16 16"><path d="M3.75 0h8.5C13.216 0 14 .784 14 1.75v12.5A1.75 1.75 0 0 1 12.25 16h-8.5A1.75 1.75 0 0 1 2 14.25V1.75C2 .784 2.784 0 3.75 0ZM3.5 1.75v12.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25h-8.5a.25.25 0 0 0-.25.25ZM8 13a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></symbol>
+</svg>
 
-<main class="wrap">
-  <section class="hero">
-    <h1>Plugins for Valenced</h1>
-    <p id="desc">Plugins for Valenced, the Discord mod for Android and iOS.</p>
-    <div class="copy"><code id="repo"></code><button id="copyBtn">Copy</button></div>
-  </section>
+<div class="header"><div class="wrap">
+  <div class="avatar">J</div>
+  <div class="crumbs">
+    <svg class="oct" width="16" height="16" style="color:var(--fg-muted)"><use href="#i-repo"/></svg>
+    <a class="owner" id="ownerLink" href="#">sugar-stained</a><span class="sep">/</span><b>jaxmans-plugins</b>
+    <span class="Label">Public</span>
+  </div>
+  <div class="actions">
+    <a class="btn" id="srcBtn" href="#"><svg class="oct" width="16" height="16"><use href="#i-code"/></svg>Source</a>
+    <button class="btn btn-primary" data-copy><svg class="oct" width="16" height="16"><use href="#i-copy"/></svg>Copy repo link</button>
+  </div>
+</div></div>
 
-  <h2 id="plugins">Plugins</h2>
-  <div class="grid" id="list"><div class="card"><p>Loading…</p></div></div>
+<nav class="tabs"><div class="wrap" role="tablist">
+  <button class="tab" role="tab" data-tab="overview"><svg class="oct" width="16" height="16"><use href="#i-book"/></svg>Overview</button>
+  <button class="tab" role="tab" data-tab="plugins"><svg class="oct" width="16" height="16"><use href="#i-package"/></svg>Plugins <span class="Counter" id="pluginCount">0</span></button>
+  <button class="tab" role="tab" data-tab="roadmap"><svg class="oct" width="16" height="16"><use href="#i-project"/></svg>Roadmap</button>
+  <button class="tab" role="tab" data-tab="updates"><svg class="oct" width="16" height="16"><use href="#i-history"/></svg>Updates</button>
+</div></nav>
 
-  <h2 id="install">How to install</h2>
-  <div class="card"><ol>
-    <li>Copy the repository link above.</li>
-    <li>In Discord, open <b>Settings → Valenced → Repositories</b> and add the link.</li>
-    <li>Install the plugins you want. Turn on <b>Allow updates</b> to get new versions by themselves.</li>
-  </ol></div>
-</main>
+<main><div class="wrap">
+  <div>
+    <!-- Overview -->
+    <section data-panel="overview">
+      <div class="Box">
+        <div class="Box-header"><svg class="oct" width="16" height="16"><use href="#i-book"/></svg>README</div>
+        <div class="Box-body markdown">
+          <h1>Jaxman's Plugins</h1>
+          <p>Plugins for <a href="https://github.com/valenced">Valenced</a>, the Discord mod for Android and iOS. They make Discord mobile feel more like yours, and every button and menu they add is Discord's own.</p>
+          <div class="note"><b>Install:</b> copy the repo link below, then in Discord open <b>Settings → Valenced → Repositories</b>, add it, and install the plugins you want. Turn on <b>Allow updates</b> to get new versions by themselves.</div>
+          <div class="copybox"><input readonly id="repoInput"><button data-copy title="Copy"><svg class="oct" width="16" height="16"><use href="#i-copy"/></svg></button></div>
+          <h2>What's inside</h2>
+          <ul id="overviewList"><li>Loading…</li></ul>
+          <h2>Privacy</h2>
+          <p>Nothing you say or save leaves your phone. Voice effects run on the phone itself, and birthdays and settings are stored only on it.</p>
+          <h2>Made with AI</h2>
+          <p>This repo is coded with Claude (AI). Feel free to fork it or rewrite any plugin yourself, just credit this repo.</p>
+        </div>
+      </div>
+    </section>
 
-<footer><div class="wrap">Made by jaxman for <a href="https://github.com/valenced">Valenced</a>. Not affiliated with Discord.</div></footer>
-<div class="toast" id="toast">Copied</div>
+    <!-- Plugins -->
+    <section data-panel="plugins" hidden>
+      <div class="Box" id="pluginBox"><div class="Box-row">Loading…</div></div>
+    </section>
+
+    <!-- Roadmap -->
+    <section data-panel="roadmap" hidden>
+      <div class="board" id="board"></div>
+    </section>
+
+    <!-- Updates -->
+    <section data-panel="updates" hidden>
+      <div class="Box">
+        <div class="Box-header"><svg class="oct" width="16" height="16"><use href="#i-history"/></svg>Latest changes</div>
+        <div id="commits"><div class="Box-row">Loading…</div></div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="side">
+    <section>
+      <h2>About</h2>
+      <p id="aboutText">Plugins for Valenced, the Discord mod for Android and iOS.</p>
+      <div class="topics"><span class="topic">valenced</span><span class="topic">discord</span><span class="topic">plugins</span><span class="topic">android</span><span class="topic">ios</span><span class="topic">voice-changer</span></div>
+      <div class="meta"><svg class="oct" width="16" height="16"><use href="#i-book"/></svg><a href="#" data-goto="overview">Readme</a></div>
+      <div class="meta"><svg class="oct" width="16" height="16"><use href="#i-project"/></svg><a href="#" data-goto="roadmap">Roadmap</a></div>
+      <div class="meta"><svg class="oct" width="16" height="16"><use href="#i-code"/></svg><a id="srcLink" href="#">Source code</a></div>
+    </section>
+    <section>
+      <h2>Plugins <span class="Counter" id="pluginCount2">0</span></h2>
+      <div id="sideList" class="mono" style="font-size:13px;line-height:2"></div>
+    </section>
+    <section>
+      <h2>Languages</h2>
+      <div class="langbar"><span style="width:52%;background:#3178c6"></span><span style="width:30%;background:#555555"></span><span style="width:14%;background:#A97BFF"></span><span style="width:4%;background:#438eff"></span></div>
+      <div class="langs">
+        <span><span class="dot" style="background:#3178c6"></span><b>TypeScript</b></span>
+        <span><span class="dot" style="background:#555555"></span><b>C</b></span>
+        <span><span class="dot" style="background:#A97BFF"></span><b>Kotlin</b></span>
+        <span><span class="dot" style="background:#438eff"></span><b>Objective-C</b></span>
+      </div>
+    </section>
+  </aside>
+</div></main>
+
+<footer><div class="wrap">
+  <span>Jaxman's Plugins</span>
+  <a id="footSrc" href="#">Source</a>
+  <a href="#" data-goto="roadmap">Roadmap</a>
+  <span>Not affiliated with Discord or GitHub.</span>
+</div></footer>
+<div class="toast" id="toast">Copied!</div>
 
 <script>
 const base = location.href.replace(/[#?].*$/, '').replace(/index\.html$/, '').replace(/\/?$/, '/')
 const repoUrl = base + 'index.json'
-document.getElementById('repo').textContent = repoUrl.replace(/^https?:\/\//, '')
 const m = location.hostname.match(/^([^.]+)\.github\.io$/)
-const src = document.getElementById('src')
-if (m) src.href = `https://github.com/${m[1]}/${location.pathname.split('/')[1]}`; else src.remove()
+const owner = m ? m[1] : 'sugar-stained'
+const repo = m ? location.pathname.split('/')[1] || 'jaxmans-plugins' : 'jaxmans-plugins'
+const src = `https://github.com/${owner}/${repo}`
+for (const id of ['srcBtn', 'srcLink', 'footSrc']) document.getElementById(id).href = src
+document.getElementById('ownerLink').href = `https://github.com/${owner}`
+document.getElementById('repoInput').value = repoUrl
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const icon = (id, size = 16, style = '') => `<svg class="oct" width="${size}" height="${size}" style="${style}"><use href="#i-${id}"/></svg>`
 
-document.getElementById('copyBtn').onclick = async () => {
+// Tabs (also reachable as #plugins, #roadmap, #updates)
+function show(tab) {
+  document.querySelectorAll('[data-tab]').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === tab))
+  document.querySelectorAll('[data-panel]').forEach(p => (p.hidden = p.dataset.panel !== tab))
+  if (location.hash.slice(1) !== tab) history.replaceState(null, '', tab === 'overview' ? location.pathname : '#' + tab)
+  if (tab === 'updates') loadCommits()
+}
+document.querySelectorAll('[data-tab]').forEach(t => (t.onclick = () => show(t.dataset.tab)))
+document.querySelectorAll('[data-goto]').forEach(a => (a.onclick = e => { e.preventDefault(); show(a.dataset.goto); scrollTo(0, 0) }))
+show(['plugins', 'roadmap', 'updates'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview')
+
+// Copy buttons
+document.querySelectorAll('[data-copy]').forEach(b => (b.onclick = async () => {
   try { await navigator.clipboard.writeText(repoUrl) } catch { prompt('Copy this link:', repoUrl); return }
   const t = document.getElementById('toast'); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1200)
-}
+}))
 
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+// Plugins, live from index.json
+const EMOJI = { voicechanger: '🎙️', customhomeicon: '🖼️', recentactivity: '📊', birthdays: '🎂' }
+const PLATFORM = { voicechanger: 'Android · iOS soon' }
 fetch(repoUrl, { cache: 'no-cache' }).then(r => r.json()).then(idx => {
-  if (idx.description) document.getElementById('desc').textContent = idx.description
-  const plugins = Object.values(idx.plugins || {})
-  document.getElementById('list').innerHTML = plugins.length ? plugins.map(p => `
-    <div class="card"><h3>${esc(p.name)} <span class="pill">${esc(p.channels?.latest)}</span></h3>
-    <p>${esc(p.description)}</p></div>`).join('') : '<div class="card"><p>No plugins published yet.</p></div>'
-}).catch(() => { document.getElementById('list').innerHTML = '<div class="card"><p>Couldn’t load the plugin list.</p></div>' })
+  if (idx.description) document.getElementById('aboutText').textContent = idx.description
+  const ps = Object.entries(idx.plugins || {}).map(([id, p]) => ({ id, key: id.split('.').pop(), ...p }))
+    .sort((a, b) => (a.key === 'voicechanger' ? -1 : b.key === 'voicechanger' ? 1 : a.name.localeCompare(b.name)))
+  for (const id of ['pluginCount', 'pluginCount2']) document.getElementById(id).textContent = ps.length
+  document.getElementById('pluginBox').innerHTML =
+    `<div class="Box-header">${icon('package')}${ps.length} plugins</div>` +
+    ps.map(p => `<div class="Box-row plugin">
+      <div class="icon">${EMOJI[p.key] || '🧩'}</div>
+      <div><h3>${esc(p.name)} <span class="Label">v${esc(p.channels?.latest)}</span></h3>
+      <p>${esc(p.description)}</p>
+      <div class="tags"><span class="topic">${icon('device', 12, 'margin-right:4px')}${esc(PLATFORM[p.key] || 'Android · iOS')}</span></div></div>
+    </div>`).join('')
+  document.getElementById('overviewList').innerHTML = ps.map(p => `<li><b>${EMOJI[p.key] || '🧩'} ${esc(p.name)}</b> — ${esc(p.description)}</li>`).join('')
+  document.getElementById('sideList').innerHTML = ps.map(p => `<div>${EMOJI[p.key] || '🧩'} ${esc(p.name)} <span style="color:var(--fg-muted)">v${esc(p.channels?.latest)}</span></div>`).join('')
+}).catch(() => {
+  document.getElementById('pluginBox').innerHTML = '<div class="Box-row">Couldn’t load the plugin list.</div>'
+  document.getElementById('overviewList').innerHTML = '<li>Couldn’t load the plugin list.</li>'
+})
+
+// Roadmap, from roadmap.json
+const COLS = [
+  { key: 'planned', title: 'Planned', color: 'var(--fg-muted)', ico: 'dot' },
+  { key: 'doing', title: 'In progress', color: 'var(--attention)', ico: 'dot' },
+  { key: 'done', title: 'Done', color: 'var(--done)', ico: 'check' },
+]
+fetch(base + 'roadmap.json', { cache: 'no-cache' }).then(r => r.json()).then(rm => {
+  const items = rm.items || []
+  document.getElementById('board').innerHTML = COLS.map(c => {
+    const list = items.filter(i => i.status === c.key)
+    return `<div class="col"><div class="col-head">${icon(c.ico, 16, 'color:' + c.color)}${c.title} <span class="Counter">${list.length}</span></div>
+      <div class="col-body">${list.map(i => `<div class="card"><b>${esc(i.title)}</b><p>${esc(i.note)}</p></div>`).join('') || '<p style="color:var(--fg-muted);padding:8px;margin:0">Nothing here yet.</p>'}</div></div>`
+  }).join('')
+}).catch(() => { document.getElementById('board').innerHTML = '<div class="Box full"><div class="Box-row">Couldn’t load the roadmap.</div></div>' })
+
+// Updates: latest commits from GitHub
+let commitsLoaded = false
+function ago(d) {
+  const s = (Date.now() - new Date(d)) / 1000
+  for (const [n, u] of [[31536000, 'year'], [2592000, 'month'], [86400, 'day'], [3600, 'hour'], [60, 'minute']])
+    if (s >= n) { const v = Math.floor(s / n); return `${v} ${u}${v > 1 ? 's' : ''} ago` }
+  return 'just now'
+}
+function loadCommits() {
+  if (commitsLoaded) return
+  commitsLoaded = true
+  fetch(`https://api.github.com/repos/${owner}/${repo}/commits?per_page=20`).then(r => r.ok ? r.json() : Promise.reject())
+    .then(cs => {
+      document.getElementById('commits').innerHTML = cs.map(c => {
+        const msg = c.commit.message.split('\n')[0]
+        return `<div class="Box-row commit">${icon('commit', 16, 'color:var(--fg-muted);margin-top:2px')}
+          <div><div class="msg">${esc(msg)}</div><div class="when">${ago(c.commit.author.date)}</div></div>
+          <a class="btn btn-sm sha mono" href="${esc(c.html_url)}">${c.sha.slice(0, 7)}</a></div>`
+      }).join('')
+    })
+    .catch(() => { document.getElementById('commits').innerHTML = `<div class="Box-row">Couldn’t load updates right now. <a href="${src}/commits">See them on GitHub</a>.</div>`; commitsLoaded = false })
+}
 </script>
 </body>
 </html>
