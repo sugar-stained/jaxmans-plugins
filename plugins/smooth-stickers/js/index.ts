@@ -7,17 +7,14 @@
 
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
-import { getJsonStorage, pluginStoragePathFor } from '@valenced/json-storage'
 import { before } from '@valenced/patcher'
 import { React } from '@valenced/react'
 
-const ID = 'jaxman.smoothstickers'
 const h = React.createElement as any
 const D: any = Design
 
-type Data = { pause: boolean }
-const storage = getJsonStorage<Data>(pluginStoragePathFor(ID, 'settings.json'), { default: { pause: true } })
-const pauseOn = () => ((storage.cache as Data | undefined)?.pause ?? true) !== false
+// Always on: there's nothing to set up.
+const pauseOn = () => true
 
 /** True for anything drawn inside a sticker picker row. */
 const InPicker = React.createContext(false)
@@ -205,39 +202,7 @@ function hookLottie(exports: any) {
 	)
 }
 
-function Settings() {
-	const saved = storage.use() as Data | undefined
-	const [, tick] = React.useState(0)
-	React.useEffect(() => {
-		const t = setInterval(() => tick(x => x + 1), 1000)
-		return () => clearInterval(t)
-	}, [])
-	const on = (saved?.pause ?? true) !== false
-	return h(
-		D.Stack,
-		{ spacing: 16, style: { padding: 16 } },
-		h(
-			D.TableRowGroup,
-			{ title: 'Sticker picker' },
-			h(D.TableSwitchRow, {
-				label: 'Keep animated stickers still',
-				subLabel: 'Stops the lag when you scroll. Hold a sticker to see it move. Stickers in chat still animate.',
-				value: on,
-				onValueChange: (v: boolean) => storage.set({ pause: v }),
-			}),
-		),
-		h(
-			D.Text,
-			{ variant: 'text-xs/normal', color: 'text-muted' },
-			seen.rows
-				? `Picker rows: ${seen.rows} · still links: ${seen.urls} · flags off: ${seen.flags} · stickers: ${seen.stickers + seen.lottie} · helpers: ${seen.utils || 'none'} · row: ${seen.rowShape}`
-				: 'Open the sticker picker once, then come back here to check it’s working.',
-		),
-	)
-}
-
 export default plugin({
-	SettingsComponent: Settings,
 	start() {
 		cleanups.push(getModuleWithImportedPath('modules/stickers/native/StickerPickerListRow.tsx', hookRow) as unknown as () => unknown)
 		cleanups.push(getModuleWithImportedPath('modules/stickers/native/Sticker.tsx', hookSticker) as unknown as () => unknown)
