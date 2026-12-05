@@ -8,7 +8,7 @@ import { ActionSheetActionCreators } from '@valenced/discord/actions'
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { BottomSheet } from '@valenced/externals/gorhom'
-import { after } from '@valenced/patcher'
+import { after, before } from '@valenced/patcher'
 import { React, ReactNative } from '@valenced/react'
 import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 
@@ -138,7 +138,7 @@ function Search({ inSheet = false }: { inSheet?: boolean } = {}) {
 			results.length > shown.length
 				? h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, `Showing the first ${shown.length}. Type more to narrow it down.`)
 				: null,
-			h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Status: ${status}${headerStatus ? ` · ${headerStatus}` : ''}`),
+			h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Status: ${status}${headerStatus ? ` · ${headerStatus}` : ''}${heartInfo ? ` · ${heartInfo}` : ''}`),
 		),
 	)
 }
@@ -163,6 +163,8 @@ function SearchButton() {
 }
 
 let headerStatus = ''
+let buttonPlaced = false
+let heartInfo = ''
 
 /** Puts the search button in front of whatever the Shop shows on the right of its top bar. */
 function patchHeader(result: any) {
@@ -174,6 +176,7 @@ function patchHeader(result: any) {
 	}
 	const original = result[key]
 	headerStatus = 'Search button is in the Shop ✓'
+	buttonPlaced = true
 	return {
 		...result,
 		[key]: (...args: any[]) =>
@@ -184,6 +187,33 @@ function patchHeader(result: any) {
 				typeof original === 'function' ? original(...args) : original,
 			),
 	}
+}
+
+/**
+ * Backup route: the Shop's top-bar heart (wishlist) button. The hearts on item cards get a product;
+ * the top-bar one doesn't, so only that one gets the search button next to it.
+ */
+function patchHeart(exports: any) {
+	const target = typeof exports?.default === 'function' ? [exports, 'default'] : exports?.default?.type ? [exports.default, 'type'] : null
+	if (!target) {
+		heartInfo = `heart: ${Object.keys(exports ?? {}).join(',')}`
+		return
+	}
+	let props: any = null
+	cleanups.push(
+		before(target[0], target[1], (args: any) => {
+			props = args?.[0] ?? null
+			return args
+		}),
+		after(target[0], target[1], (result: any) => {
+			const p = props ?? {}
+			const onCard = p.product || p.skuId || p.sku || p.item || p.collectible
+			heartInfo = `heart props: ${Object.keys(p).join(',') || 'none'}`
+			if (onCard || buttonPlaced || !React.isValidElement(result)) return result
+			headerStatus = 'Search button is next to the Shop heart ✓'
+			return h(ReactNative.View, { style: { flexDirection: 'row', alignItems: 'center', gap: 8 } }, h(SearchButton), result)
+		}),
+	)
 }
 
 export default plugin({
@@ -197,6 +227,7 @@ export default plugin({
 			getModuleWithImportedPath('modules/collectibles/native/openProductDetailsActionSheet.tsx', (e: any) => {
 				openProduct = e
 			}) as unknown as () => unknown,
+			getModuleWithImportedPath('modules/collectibles/native/WishlistButton.tsx', patchHeart) as unknown as () => unknown,
 			getModuleWithImportedPath('modules/collectibles/native/useCollectiblesShopHeader.tsx', (e: any) => {
 				const keys = Object.keys(e ?? {}).filter(k => typeof e[k] === 'function')
 				const k = keys.includes('default') ? 'default' : keys.find(n => /header/i.test(n)) ?? keys[0]
