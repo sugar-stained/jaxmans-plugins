@@ -1,13 +1,50 @@
 {
   "_how_to_edit": "Move items between columns or add new ones. status: done, doing, planned. Push to main and the site updates.",
   "items": [
-    { "title": "Voice Changer", "status": "done", "note": "13 voices, fine-tune sliders, presets with share codes, Hear yourself, play into call." },
-    { "title": "Custom Home Icon", "status": "done", "note": "Any image or GIF as the home button, upload or link." },
-    { "title": "Recent Activity", "status": "done", "note": "PC-style recent activity cards on mobile profiles." },
-    { "title": "Birthdays", "status": "done", "note": "Friends' birthdays with a reminder on the day." },
-    { "title": "AI Mommy voice", "status": "doing", "note": "On-device AI girl voice (no internet), like Voicemod's AI voices." },
-    { "title": "Voice Changer for iOS", "status": "doing", "note": "Voice engine is shared and ready; needs an iPhone build and testers." },
-    { "title": "Theme Maker", "status": "planned", "note": "Make and switch themes on your phone with Discord's own color picker. No repo needed." },
-    { "title": "Custom icons", "status": "planned", "note": "Swap more of Discord's icons for your own images." }
+    {
+      "title": "Voice Changer",
+      "status": "done",
+      "note": "14 voices, fine-tune sliders, presets with share codes, Hear yourself, play into call."
+    },
+    {
+      "title": "Custom Home Icon",
+      "status": "done",
+      "note": "Any image or GIF as the home button, upload or link."
+    },
+    {
+      "title": "Recent Activity",
+      "status": "done",
+      "note": "PC-style recent activity cards on mobile profiles."
+    },
+    {
+      "title": "Birthdays",
+      "status": "done",
+      "note": "Friends' birthdays with a reminder on the day."
+    },
+    {
+      "title": "Bad mic voice",
+      "status": "done",
+      "note": "Blown-out \"funny mic\" with a bit of walkie-talkie."
+    },
+    {
+      "title": "AI Mommy voice",
+      "status": "doing",
+      "note": "On-device AI girl voice (no internet), like Voicemod's AI voices."
+    },
+    {
+      "title": "Voice Changer for iOS",
+      "status": "doing",
+      "note": "Voice engine is shared and ready; needs an iPhone build and testers."
+    },
+    {
+      "title": "Theme Maker",
+      "status": "planned",
+      "note": "Make and switch themes on your phone with Discord's own color picker. No repo needed."
+    },
+    {
+      "title": "Custom icons",
+      "status": "planned",
+      "note": "Swap more of Discord's icons for your own images."
+    }
   ]
 }
