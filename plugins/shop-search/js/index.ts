@@ -93,41 +93,94 @@ function openViaShopLink(item: Item): boolean {
 }
 
 let shopNav: any = null
-let openerCalledAt = 0
+let pending: { item: Item; at: number } | null = null
+let searchAnchor: any = null
+let WishlistType: any = null
+
+/** The React tree node behind a drawn view (works with Discord's renderer on Android and iOS). */
+function fiberOf(inst: any): any {
+	if (!inst) return null
+	for (const k of ['__internalInstanceHandle', '_internalFiberInstanceHandleDEV', '_reactInternals', '_reactInternalFiber'])
+		if (inst[k]) return inst[k]
+	const k = Object.keys(inst).find(n => n.startsWith('__reactFiber'))
+	return k ? inst[k] : null
+}
+
+/** Finds a Shop item card on screen and returns the function Discord runs when you tap it. */
+function findCardPress(): (() => void) | null {
+	let f = fiberOf(searchAnchor)
+	if (!f) return null
+	while (f.return) f = f.return
+	const stack = [f]
+	let seenCount = 0
+	let fallback: any = null
+	while (stack.length && seenCount++ < 80000) {
+		const n = stack.pop()
+		const product = n.memoizedProps?.product
+		if (product?.skuId && typeof n.type !== 'string') {
+			const press = cardPress(n)
+			if (press) {
+				// Bundles can open differently, so a single item card is preferred.
+				if (String(product.type) !== '1000') return press
+				fallback ??= press
+			}
+		}
+		if (n.sibling) stack.push(n.sibling)
+		if (n.child) stack.push(n.child)
+	}
+	return fallback
+}
+
+/** The card's own tap handler: the outermost onPress inside the card, never its wishlist heart. */
+function cardPress(card: any): (() => void) | null {
+	const queue = [card.child]
+	let count = 0
+	while (queue.length && count++ < 400) {
+		const n = queue.shift()
+		if (!n) continue
+		if (WishlistType && (n.type === WishlistType || n.type?.type === WishlistType)) {
+			if (n.sibling) queue.push(n.sibling)
+			continue
+		}
+		const onPress = n.memoizedProps?.onPress
+		if (typeof onPress === 'function') return () => onPress({ nativeEvent: {} })
+		if (n.sibling) queue.push(n.sibling)
+		if (n.child) queue.push(n.child)
+	}
+	return null
+}
 
 /**
- * Discord only loads its item sheet the first time something opens an item. The Shop screen can
- * open an item by itself when it's given one to show (that's how Shop links work), so the item is
- * handed to the open Shop screen. That makes Discord load its sheet and show the item, with no
- * need to tap a Shop item first.
+ * Discord only loads its item sheet the first time a Shop card is tapped. So a card on screen is
+ * tapped for you; when Discord then opens its sheet, the item is swapped for the one you picked.
  */
 function openThroughShopScreen(item: Item) {
-	const sku = item.product?.skuId ?? item.product?.sku_id
-	const askedAt = Date.now()
-	if (shopNav && sku) {
-		try {
-			shopNav.setParams({ initialProductSkuId: sku, productSkuId: sku, itemSkuId: sku, skuId: sku })
-		} catch {}
+	const press = findCardPress()
+	if (!press) {
+		status = 'Couldn’t find a Shop item on screen to load item pages. Scroll the Shop a bit and try again.'
+		return
 	}
-	setTimeout(() => {
-		// The Shop screen showed it itself.
-		if (openerCalledAt >= askedAt) return finishShopParam()
-		// The sheet got loaded but nothing opened it yet, so open it the normal way.
-		if (openerFn()) {
-			open(item)
-			return finishShopParam()
-		}
-		finishShopParam()
-		if (!openViaShopLink(item)) status = `Couldn’t open items yet (shop screen ${shopNav ? 'found' : 'not found'}).`
-	}, 700)
+	pending = { item, at: Date.now() }
+	try {
+		press()
+	} catch (e) {
+		pending = null
+		status = `Loading item pages failed: ${e}`
+	}
 }
-function finishShopParam() {
-	// Clear it again so the same item can be opened a second time.
-	setTimeout(() => {
-		try {
-			shopNav?.setParams({ initialProductSkuId: undefined, productSkuId: undefined, itemSkuId: undefined, skuId: undefined })
-		} catch {}
-	}, 1500)
+
+/** Swaps the card's item for the picked one in Discord's opener call. */
+function swapArgs(args: any[]): any[] {
+	const p = pending
+	if (!p || Date.now() - p.at > 4000) return args
+	pending = null
+	const a0 = args[0]
+	if (a0 && typeof a0 === 'object') {
+		if (a0.product) args[0] = { ...a0, product: p.item.product, ...(a0.category ? { category: p.item.categoryObj } : {}), ...('skuId' in a0 ? { skuId: p.item.product?.skuId } : {}) }
+		else if (a0.skuId) args[0] = p.item.product
+	} else if (typeof a0 === 'string') args[0] = p.item.product?.skuId
+	status = 'Ready. Search away.'
+	return args
 }
 function openerFn(): any {
 	const fn = typeof openProduct === 'function' ? openProduct : openProduct?.default ?? openProduct?.openProductDetailsActionSheet
@@ -228,7 +281,7 @@ function SearchButton() {
 	// to their 30-point size and nudged down to line up with them.
 	return h(
 		ReactNative.View,
-		{ style: { width: 30, height: 30, marginTop: 8, alignItems: 'center', justifyContent: 'center' } },
+		{ ref: (r: any) => r && (searchAnchor = r), style: { width: 30, height: 30, marginTop: 8, alignItems: 'center', justifyContent: 'center' } },
 		h(
 			ReactNative.View,
 			{ style: { transform: [{ scale: 0.84 }] } },
@@ -378,7 +431,6 @@ function hookShopScreen(exports: any) {
 				seen['shop screen'] = 'open'
 				hookNav(props.navigation)
 				shopNav = props.navigation
-				seen['shop params'] = Object.keys(props.route?.params ?? {}).join('/') || 'none'
 			} else seen['shop screen'] = `no navigation (${Object.keys(props ?? {}).join(',')})`
 			return args
 		}),
@@ -398,15 +450,15 @@ export default plugin({
 					linkHandlers[n] = e
 				}) as unknown as () => unknown,
 			),
+			getModuleWithImportedPath('modules/collectibles/native/WishlistButton.tsx', (e: any) => {
+				WishlistType = e?.default?.type ?? e?.default
+			}) as unknown as () => unknown,
 			getModuleWithImportedPath('modules/collectibles/native/openProductDetailsActionSheet.tsx', (e: any) => {
 				openProduct = e
 				const key = typeof e?.default === 'function' ? 'default' : typeof e?.openProductDetailsActionSheet === 'function' ? 'openProductDetailsActionSheet' : null
 				if (key)
 					cleanups.push(
-						before(e, key, (args: any) => {
-							openerCalledAt = Date.now()
-							return args
-						}),
+						before(e, key, (args: any) => swapArgs(args)),
 					)
 			}) as unknown as () => unknown,
 			getModuleWithImportedPath('modules/user_settings/shop/native/CollectiblesShopScreen.tsx', hookShopScreen) as unknown as () => unknown,
