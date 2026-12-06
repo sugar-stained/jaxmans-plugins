@@ -256,13 +256,26 @@
       "description": "Shows wide and tall images in chat in their real shape instead of zoomed in and cropped, like desktop.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.2.0"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.fullimages@0.1.0.zip",
           "sha256": "0e2a57615a02c27180530ec7fe6445c6ae9467da3891417842ddb34b3256c842",
           "size": 2353,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.2.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.fullimages@0.2.0.zip",
+          "sha256": "2a74d2353f3aa3140aefe5def083a84b5521ad76694287f8dce228e4413b515f",
+          "size": 2981,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
