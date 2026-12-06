@@ -62,11 +62,6 @@
       "note": "On-device AI girl voice (no internet), like Voicemod's AI voices."
     },
     {
-      "title": "Voice Changer for iOS",
-      "status": "doing",
-      "note": "Voice engine is shared and ready; needs an iPhone build and testers."
-    },
-    {
       "title": "Theme Maker",
       "status": "planned",
       "note": "Make and switch themes on your phone with Discord's own color picker. No repo needed."
