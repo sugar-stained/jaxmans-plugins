@@ -79,7 +79,7 @@
     {
       "title": "Full Images (uncropped previews)",
       "status": "blocked",
-      "note": "Discord crops image previews in its built-in app code, which plugins can't reach. Benny's mosaic layout is blocked for the same reason."
+      "note": "Discord crops image previews in its built-in app code, which plugins can't reach. A custom image mosaic layout is blocked for the same reason."
     }
   ]
 }
