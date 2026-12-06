@@ -943,8 +943,27 @@ function SpeakerIcon({ color }: { color: string }) {
 }
 
 /** Turns a rendered Soundboard button into the voice button: our icon, label and action. */
+/**
+ * Where you can't use the soundboard, Discord draws its Soundboard button switched off and faded.
+ * The voice button is copied from it, so it's switched back on and made fully visible.
+ */
+const ON = { disabled: false, isDisabled: false, accessibilityState: { disabled: false } }
+function forceOn(el: any, depth = 0): any {
+	if (!React.isValidElement(el) || depth > 3) return el
+	const p: any = el.props ?? {}
+	const extra: any = {}
+	for (const k of Object.keys(ON)) if (k in p) extra[k] = (ON as any)[k]
+	if (p.style) extra.style = [p.style, { opacity: 1 }]
+	if ('pointerEvents' in p && p.pointerEvents !== 'auto') extra.pointerEvents = 'auto'
+	const kids = p.children
+	if (React.isValidElement(kids)) return React.cloneElement(el as any, extra, forceOn(kids, depth + 1))
+	if (Array.isArray(kids)) return React.cloneElement(el as any, extra, ...kids.map((k: any) => forceOn(k, depth + 1)))
+	return Object.keys(extra).length ? React.cloneElement(el as any, extra) : el
+}
+
 function restyle(result: any) {
 	if (!React.isValidElement(result)) return result
+	result = forceOn(result)
 	const kids = React.Children.toArray((result.props as any).children)
 	const newKids = kids.map((kid: any, i) => {
 		if (i !== kids.length - 1 || !React.isValidElement(kid)) return kid
@@ -954,7 +973,7 @@ function restyle(result: any) {
 	})
 	return React.cloneElement(
 		result as any,
-		{ onPress: openMain, accessibilityLabel: 'Voice changer', accessibilityHint: 'Opens voices and effects' },
+		{ onPress: openMain, disabled: false, accessibilityLabel: 'Voice changer', accessibilityHint: 'Opens voices and effects' },
 		...newKids,
 	)
 }
