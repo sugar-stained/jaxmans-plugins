@@ -45,5 +45,9 @@ Stops the sticker picker from lagging. With animated stickers on, they still mov
 
 More filters for message search. Type `-has:image` (or video, link, file, embed, sticker, sound, poll) to leave those messages out, `-has:spoiler` to hide spoilers, or `has:spoiler` to only see them. You can also make any of these apply to every search in the plugin settings.
 
+## User Tags
+
+Like StaffTags, but you choose the tag. Hold a message and tap “Tag this person” to give its author your own tag and color. It shows next to their name in chat, and only you can see it. Everyone you've tagged is listed in the plugin settings.
+
 ## License
 GPL-3.0

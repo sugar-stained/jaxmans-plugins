@@ -42,6 +42,11 @@
       "note": "AI voice from a recording (with permission)."
     },
     {
+      "title": "User Tags",
+      "status": "doing",
+      "note": "Your own tags next to people's names in chat, like StaffTags but custom."
+    },
+    {
       "title": "Better Search",
       "status": "doing",
       "note": "Leave images, links, files or spoilers out of message search."
