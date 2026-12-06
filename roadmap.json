@@ -39,7 +39,7 @@
     {
       "title": "Sound like a clip",
       "status": "planned",
-      "note": "AI voice from a recording (with permission), after the on-device AI voice."
+      "note": "AI voice from a recording (with permission)."
     },
     {
       "title": "Better Search",
@@ -49,17 +49,12 @@
     {
       "title": "Smooth Stickers",
       "status": "doing",
-      "note": "Stops the sticker picker lagging. Animated stickers stay still until you hold them."
+      "note": "Stops the sticker picker lagging. Animated stickers load lighter, or switch them off."
     },
     {
       "title": "Bad mic voice",
       "status": "done",
       "note": "Blown-out \"funny mic\" with a bit of walkie-talkie."
-    },
-    {
-      "title": "AI Mommy voice",
-      "status": "doing",
-      "note": "On-device AI girl voice (no internet), like Voicemod's AI voices."
     },
     {
       "title": "Theme Maker",
