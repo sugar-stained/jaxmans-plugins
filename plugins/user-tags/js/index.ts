@@ -45,34 +45,28 @@ function toHex(c: any): string | null {
 }
 const toInt = (hex: string) => parseInt(hex.replace('#', ''), 16)
 
-/**
- * Discord's own color picker (the color square, hue slider and hex box from role and profile
- * colors). It's found when Discord has it loaded; the settings page says if it isn't yet.
- */
-let pickerStatus = 'not looked for yet'
-function findColorPicker(): { open: (props: any) => void } | null {
-	const tryLookup = (name: string) => {
-		try {
-			const [ns] = lookupModule(withDefaultExport(withName(name))) as any
-			if (ns?.default) return ns.default
-			const [direct] = lookupModule(withName(name)) as any
-			return direct ?? null
-		} catch {
-			return null
-		}
-	}
-	const show = tryLookup('showCustomColorPickerActionSheet')
-	if (typeof show === 'function') {
-		pickerStatus = 'Discord color picker ✓'
-		return { open: props => show(props) }
-	}
-	const Sheet = tryLookup('CustomColorPickerActionSheet')
-	if (Sheet) {
-		pickerStatus = 'Discord color picker sheet ✓'
-		return { open: props => (ActionSheetActionCreators as any).openLazy(Promise.resolve({ default: Sheet }), 'usertags-color', props, 'stack') }
-	}
-	pickerStatus = 'Discord hasn’t loaded its color picker yet'
-	return null
+/** Hue 0-360, saturation and brightness 0-100, to and from #rrggbb. */
+function hsvToHex(hh: number, ss: number, vv: number): string {
+	const s = ss / 100
+	const v = vv / 100
+	const c = v * s
+	const x = c * (1 - Math.abs(((hh / 60) % 2) - 1))
+	const m = v - c
+	const [r, g, b] = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x]
+	const to = (n: number) => Math.round((n + m) * 255).toString(16).padStart(2, '0')
+	return `#${to(r)}${to(g)}${to(b)}`
+}
+function hexToHsv(hex: string): [number, number, number] {
+	const n = toInt(hex)
+	const r = ((n >> 16) & 255) / 255
+	const g = ((n >> 8) & 255) / 255
+	const b = (n & 255) / 255
+	const max = Math.max(r, g, b)
+	const d = max - Math.min(r, g, b)
+	let hh = 0
+	if (d) hh = max === r ? 60 * (((g - b) / d) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4)
+	if (hh < 0) hh += 360
+	return [Math.round(hh), Math.round(max ? (d / max) * 100 : 0), Math.round(max * 100)]
 }
 
 /** White or black text, whichever reads better on the tag color. */
@@ -148,6 +142,33 @@ function refreshChat(added: boolean) {
 	toast(added ? 'Tag saved. Reopen the chat to see it on older messages.' : 'Tag removed. Reopen the chat to clear it from older messages.')
 }
 
+/** Hue, saturation and brightness on Discord's own sliders. */
+function ColorSliders({ color, onChange }: { color: string; onChange: (hex: string) => void }) {
+	const [hsv, setHsv] = React.useState<[number, number, number]>(() => hexToHsv(color))
+	// Typing a hex code moves the sliders too.
+	React.useEffect(() => {
+		if (hsvToHex(...hsv) !== color) setHsv(hexToHsv(color))
+	}, [color])
+	const set = (i: number, v: number) => {
+		const next = [...hsv] as [number, number, number]
+		next[i] = Math.round(v)
+		setHsv(next)
+		onChange(hsvToHex(...next))
+	}
+	const row = (label: string, i: number, max: number) =>
+		h(
+			ReactNative.View,
+			{ key: label },
+			h(D.Text, { variant: 'text-xs/medium', color: 'text-muted' }, label),
+			h(
+				ReactNative.View,
+				{ style: { height: 32, justifyContent: 'center' } },
+				h(D.Slider, { value: hsv[i], minimumValue: 0, maximumValue: max, step: 1, onValueChange: (v: number) => set(i, v) }),
+			),
+		)
+	return h(ReactNative.View, { style: { gap: 2 } }, row('Color', 0, 359), row('Strength', 1, 100), row('Brightness', 2, 100))
+}
+
 // ── Editing a tag ──────────────────────────────────────────────────────
 /** What you're typing stays put while the color picker is open. */
 const drafts: Record<string, { text: string; color: string }> = {}
@@ -158,7 +179,6 @@ function TagAlert({ userId, name }: { userId: string; name: string }) {
 	const [text, setText] = React.useState(draft?.text ?? existing?.text ?? '')
 	const [color, setColor] = React.useState(draft?.color ?? existing?.color ?? DEFAULT_COLOR)
 	const [hexInput, setHexInput] = React.useState('')
-	const [noPicker, setNoPicker] = React.useState(false)
 	const close = () => {
 		delete drafts[userId]
 		AlertActionCreators.dismissAlert('usertags-edit')
@@ -168,51 +188,6 @@ function TagAlert({ userId, name }: { userId: string; name: string }) {
 		if (!t) return
 		saveTag(userId, { text: t.slice(0, 24), color, name })
 		close()
-	}
-	const pickColor = () => {
-		const picker = findColorPicker()
-		if (!picker) {
-			setNoPicker(true)
-			return
-		}
-		drafts[userId] = { text, color }
-		AlertActionCreators.dismissAlert('usertags-edit')
-		const done = (c: any) => {
-			const hex = toHex(c)
-			if (hex) drafts[userId] = { text: drafts[userId]?.text ?? text, color: hex }
-			try {
-				;(ActionSheetActionCreators as any).hideActionSheet()
-			} catch {}
-			setTimeout(() => AlertActionCreators.openAlert('usertags-edit', h(TagAlert, { userId, name })), 300)
-		}
-		let finished = false
-		const once = (c: any) => {
-			if (finished) return
-			finished = true
-			done(c)
-		}
-		// Discord's picker has used different option names over time, so all of them are given.
-		const n = toInt(color)
-		setTimeout(
-			() =>
-				safely('color picker', () =>
-					picker.open({
-						color: n,
-						initialColor: n,
-						defaultColor: n,
-						selectedColor: n,
-						value: n,
-						title: 'Tag color',
-						onSelect: once,
-						onSelectColor: once,
-						onSave: once,
-						onConfirm: once,
-						onClose: () => once(null),
-						onDismiss: () => once(null),
-					}),
-				),
-			250,
-		)
 	}
 	return h(D.AlertModal, {
 		title: existing ? `Edit ${name}’s tag` : `Tag ${name}`,
@@ -226,28 +201,27 @@ function TagAlert({ userId, name }: { userId: string; name: string }) {
 				maxLength: 24,
 				onChange: (t: string) => setText(t),
 			}),
+			// Preview of the tag in its color.
 			h(
 				ReactNative.View,
-				{ style: { flexDirection: 'row', alignItems: 'center', gap: 12 } },
-				// Preview of the tag in its color.
+				{ style: { flexDirection: 'row', alignItems: 'center', gap: 10 } },
 				h(
 					ReactNative.View,
 					{ style: { backgroundColor: color, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 } },
 					h(D.Text, { variant: 'text-xs/bold', style: { color: textColorFor(color) } }, (text.trim() || 'TAG').slice(0, 24)),
 				),
-				h(D.Button, { text: 'Choose color', size: 'sm', variant: 'secondary', onPress: pickColor }),
+				h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, color.toUpperCase()),
 			),
-			noPicker
-				? h(D.TextInput, {
-						placeholder: 'Discord’s color picker isn’t loaded. Type a hex color, like #ff0033',
-						value: hexInput,
-						onChange: (t: string) => {
-							setHexInput(t)
-							const hx = toHex(t)
-							if (hx) setColor(hx)
-						},
-					})
-				: null,
+			h(ColorSliders, { color, onChange: setColor }),
+			h(D.TextInput, {
+				placeholder: 'Or type a hex color, like #ff0033',
+				value: hexInput,
+				onChange: (t: string) => {
+					setHexInput(t)
+					const hx = toHex(t)
+					if (hx) setColor(hx)
+				},
+			}),
 		),
 		actions: h(
 			D.Stack,
@@ -363,7 +337,7 @@ function Settings() {
 			h(
 				D.Text,
 				{ variant: 'text-xs/normal', color: 'text-muted' },
-				`Color picker: ${pickerStatus} · Chat: ${stats.chat} · rows seen: ${stats.rows} · tags shown: ${stats.tagged}${stats.menu ? ` · ${stats.menu}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
+				`Chat: ${stats.chat} · rows seen: ${stats.rows} · tags shown: ${stats.tagged}${stats.menu ? ` · ${stats.menu}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
 			),
 		),
 	)

@@ -47,7 +47,7 @@ More filters for message search. Type `-has:image` (or video, link, file, embed,
 
 ## User Tags
 
-Like StaffTags, but you choose the tag. Hold a message and tap “Tag this person” to give its author your own tag and pick any color with Discord's color picker. It shows next to their name in chat, and only you can see it. Everyone you've tagged is listed in the plugin settings.
+Like StaffTags, but you choose the tag. Hold a message and tap “Tag this person” to give its author your own tag and pick any color with Discord's own sliders (color, strength, brightness) or a hex code. It shows next to their name in chat, and only you can see it. Everyone you've tagged is listed in the plugin settings.
 
 ## License
 GPL-3.0
