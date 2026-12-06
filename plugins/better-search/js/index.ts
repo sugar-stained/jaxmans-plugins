@@ -390,11 +390,6 @@ function Settings() {
 				h(D.TableRow, { label: 'Type -has:image', subLabel: 'Works with image, video, link, file, embed, sticker, sound and poll.' }),
 				h(D.TableRow, { label: 'Type -has:spoiler', subLabel: 'Hides spoilers. Type has:spoiler to only see spoilers.' }),
 			),
-			h(
-				D.Text,
-				{ variant: 'text-xs/normal', color: 'text-muted' },
-				stats.searches || stats.menu || stats.events ? `Searches changed: ${stats.searches} · spoiler results hidden: ${stats.hidden} · filters in the search menu: ${stats.menu ? 'yes' : 'no'} · rows hidden: ${stats.rowsHidden} · events: ${stats.events || 'none'} · rows: ${Object.entries(stats.rowProps).map(([k, v]) => `${k}(${v})`).join(' ') || 'none'}` : 'Search something, then come back here to check it’s working.',
-			),
 		),
 	)
 }

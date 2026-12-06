@@ -67,6 +67,16 @@
       "note": "Full date and time on messages."
     },
     {
+      "title": "Hide Words",
+      "status": "done",
+      "note": "Hides messages with words you choose behind a spoiler."
+    },
+    {
+      "title": "Better Search",
+      "status": "done",
+      "note": "Leave images, links, files or spoilers out of message search."
+    },
+    {
       "title": "Clean Chat",
       "status": "doing",
       "note": "Hides join, boost and other system messages."
@@ -77,19 +87,9 @@
       "note": "Do Not Disturb at the times you pick."
     },
     {
-      "title": "Hide Words",
-      "status": "doing",
-      "note": "Hides messages with words you choose behind a spoiler."
-    },
-    {
       "title": "Sound like a clip",
       "status": "planned",
       "note": "AI voice from a recording (with permission)."
-    },
-    {
-      "title": "Better Search",
-      "status": "doing",
-      "note": "Leave images, links, files or spoilers out of message search."
     },
     {
       "title": "Theme Maker",
