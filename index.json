@@ -481,7 +481,7 @@
       "description": "Give anyone your own tag, like Bestie or Owes me $5, and optionally show Owner, Admin and Mod tags. Only you see them.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.3.0"
+        "latest": "0.3.1"
       },
       "versions": {
         "0.1.0": {
@@ -566,6 +566,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.usertags@0.3.0.zip",
           "sha256": "22ca0a3a18c05040c0f8821892e89875cef69390d8ef1d2b5ec1586c3cedc7e5",
           "size": 5381,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.3.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.usertags@0.3.1.zip",
+          "sha256": "b4243c85f7f8a53c843de6cd96cdb1094e2ae3f25cd0df1e04e5c8038d9e37a4",
+          "size": 5567,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
