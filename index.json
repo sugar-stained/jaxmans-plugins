@@ -5,16 +5,29 @@
   "plugins": {
     "jaxman.activityplayers": {
       "name": "Activity Players",
-      "description": "Hold an activity icon in the channel list (like Wordle) to see who's playing.",
+      "description": "See who's in an activity (like Wordle): hold the channel and tap See who's playing, or tap the activity icon.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.2.0"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.activityplayers@0.1.0.zip",
           "sha256": "4f126b4b8b85b22f6d8daf286d251b690c115a61e3a8454ebe6023fd207eefb7",
           "size": 2882,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.2.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.activityplayers@0.2.0.zip",
+          "sha256": "dc6145b405e03987981f6a71b7e4b4428a09e325d90be69fec6f90364f24cfd8",
+          "size": 3499,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
