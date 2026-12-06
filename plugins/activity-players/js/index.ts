@@ -233,7 +233,10 @@ function innerFor(Type: any): any {
 	let W = inners.get(Type)
 	if (W) return W
 	W = function ActivityPlayersMenuPiece(props: any) {
-		const { __apChannelId, __apGuildId, ...rest } = props
+		const __apChannelId = props.__apChannelId
+		const __apGuildId = props.__apGuildId
+		const rest: any = {}
+		for (const k of Object.keys(props)) if (k !== '__apChannelId' && k !== '__apGuildId') rest[k] = props[k]
 		// Class pieces can't be called directly; leave those as they are.
 		if (Type.prototype?.isReactComponent) return h(Type, rest)
 		const built = Type(rest)
