@@ -230,13 +230,26 @@
       "description": "Removes tracking junk from links you send, like ?si= and utm_, so they’re shorter and don’t track your friends.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.cleanlinks@0.1.0.zip",
           "sha256": "96b2e3b31a4c2e0c94646bc99122b02df8204390b2ba22213570c75a3eb50871",
           "size": 2769,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.1.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.cleanlinks@0.1.1.zip",
+          "sha256": "ae612fa12ec1ec4534bacf038e0fc5cb9fe1d85f37780d4fae4fa78594c9b4ec",
+          "size": 3025,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
