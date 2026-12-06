@@ -186,7 +186,40 @@ function addMenuRow(tree: any, channelId: string, guildId?: string): boolean {
 		if (Array.isArray(kids)) return kids.some(visit)
 		return visit(kids)
 	}
-	return visit(tree)
+	if (visit(tree)) return true
+	// Fallback: the menu is built from smaller pieces, so add our own Discord row group after its header.
+	const ourGroup = h(
+		D.TableRowGroup,
+		{ key: 'activity-players' },
+		h(D.TableRow, {
+			label: 'See who’s playing',
+			subLabel: list.length ? `${list.map(activityName).join(', ')} · ${count} playing` : 'No activity running here right now',
+			arrow: true,
+			onPress: () => {
+				try {
+					;(ActionSheetActionCreators as any).hideActionSheet()
+				} catch {}
+				setTimeout(() => openPlayers(channelId, guildId), 250)
+			},
+		}),
+	)
+	const insert = (el: any, depth: number): boolean => {
+		if (!React.isValidElement(el) || depth > 6) return false
+		const kids = (el.props as any)?.children
+		if (Array.isArray(kids)) {
+			const els = kids.filter(k => React.isValidElement(k))
+			if (els.length >= 2) {
+				if (kids.some((k: any) => k?.key === 'activity-players')) return true
+				const at = kids.indexOf(els[0]) + 1
+				kids.splice(at, 0, ourGroup)
+				stats.menu = 'menu ✓ (own group)'
+				return true
+			}
+			return kids.some(k => insert(k, depth + 1))
+		}
+		return insert(kids, depth + 1)
+	}
+	return insert(tree, 0)
 }
 
 function hookChannelMenu(exports: any) {
@@ -207,7 +240,9 @@ function hookChannelMenu(exports: any) {
 					stats.menu = `menu: no channel (${Object.keys(props ?? {}).join('/')})`
 					return
 				}
-				stats.menu = addMenuRow(result, channelId, channel?.guild_id ?? props?.guildId) ? 'menu ✓' : 'menu: row spot not found'
+				const ok = addMenuRow(result, channelId, channel?.guild_id ?? props?.guildId)
+				if (!ok) stats.menu = `menu: no spot (${React.isValidElement(result) ? (typeof (result as any).type === 'string' ? (result as any).type : ((result as any).type?.name ?? 'component')) : typeof result})`
+				else if (!stats.menu.includes('own group')) stats.menu = 'menu ✓'
 			})
 			return result
 		}),
