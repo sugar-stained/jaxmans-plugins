@@ -481,13 +481,26 @@
       "description": "Give anyone your own tag, like Bestie or Owes me $5. It shows next to their name in chat. Only you see it.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.usertags@0.1.0.zip",
           "sha256": "8b680a6836a4eaf2fe9d924b84f9852da5b6e90083feb2bda9e5b40ac52eded4",
           "size": 3468,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.1.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.usertags@0.1.1.zip",
+          "sha256": "5adbfca9f04ef1663fa7aa1e67a6059fc3fb0893231cd4e1987db0ea9d02fe72",
+          "size": 3669,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
