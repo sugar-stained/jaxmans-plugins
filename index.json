@@ -1,8 +1,31 @@
 {
   "format": 1,
   "name": "Jaxman's Plugins",
-  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Translate, Shop Search and Smooth Stickers for Valenced.",
+  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Translate, Shop Search, Smooth Stickers and Better Search for Valenced.",
   "plugins": {
+    "jaxman.bettersearch": {
+      "name": "Better Search",
+      "description": "More search filters: leave out images, links, files and more, and hide spoilers from search results.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.bettersearch@0.1.0.zip",
+          "sha256": "4b9fdd95bc69e7d073aa37eb383025789faec51fbcecd3d31099674f5fe5d98e",
+          "size": 2999,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
     "jaxman.birthdays": {
       "name": "Birthdays",
       "description": "Save your friends' birthdays and get a reminder in Discord on the day. Kept only on your phone.",
