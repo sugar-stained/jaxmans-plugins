@@ -49,7 +49,11 @@ object Bridge {
             .toString()
     }
 
-    fun setPreset(args: Any?) = VoicePanel.update(VoicePanel.state.copy(preset = int(args, 0).coerceIn(0, PRESETS.size - 1)))
+    fun setPreset(args: Any?) {
+        val i = int(args, 0).coerceIn(0, PRESETS.size - 1)
+        // "Off" means fully off: slider changes, effects and bass/treble are cleared too.
+        VoicePanel.update(if (i == 0) VoiceState() else VoicePanel.state.copy(preset = i))
+    }
 
     fun setTweak(args: Any?) {
         val s = VoicePanel.state

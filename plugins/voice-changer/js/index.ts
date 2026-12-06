@@ -1017,6 +1017,10 @@ export default plugin({
 		)
 	},
 	stop() {
+		// Turning the plugin off turns the voice off too, so you're not left sounding changed.
+		try {
+			callNativeMethodSync('jaxman.voicechanger.reset' as any, [] as any)
+		} catch {}
 		for (const c of cleanups.splice(0)) {
 			try {
 				c()
