@@ -8,13 +8,26 @@
       "description": "More search filters: leave out images, links, files and more, and hide spoilers from search results.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.2.0"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.bettersearch@0.1.0.zip",
           "sha256": "4b9fdd95bc69e7d073aa37eb383025789faec51fbcecd3d31099674f5fe5d98e",
           "size": 2999,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.2.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.bettersearch@0.2.0.zip",
+          "sha256": "803d94b2e383dae47fa2b611620d4e684decf2f0f11192342a681539fcb6f04e",
+          "size": 3403,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
