@@ -55,9 +55,5 @@ Like StaffTags, but you choose the tag. Hold a message and tap “Tag this perso
 
 See who's in an activity (like Wordle) from the channel list. Hold the channel and tap “See who's playing”, or tap the activity icon next to it, and a Discord sheet lists everyone playing.
 
-## Full Images
-
-Wide and tall images in chat show in their real shape instead of zoomed in and cropped, like on desktop.
-
 ## License
 GPL-3.0

@@ -1,5 +1,5 @@
 {
-  "_how_to_edit": "Move items between columns or add new ones. status: done, doing, planned. Push to main and the site updates.",
+  "_how_to_edit": "Move items between columns or add new ones. status: done, doing, planned, blocked (Can't be done). Push to main and the site updates.",
   "items": [
     {
       "title": "Voice Changer",
@@ -47,11 +47,6 @@
       "note": "Hold a channel with an activity running to see who's playing."
     },
     {
-      "title": "Full Images",
-      "status": "doing",
-      "note": "Wide and tall images in their real shape instead of cropped."
-    },
-    {
       "title": "User Tags",
       "status": "doing",
       "note": "Your own tags next to people's names in chat, plus optional staff tags (Owner, Admin, Manager, Mod)."
@@ -80,6 +75,11 @@
       "title": "Custom icons",
       "status": "planned",
       "note": "Swap more of Discord's icons for your own images."
+    },
+    {
+      "title": "Full Images (uncropped previews)",
+      "status": "blocked",
+      "note": "Discord crops image previews in its built-in app code, which plugins can't reach. Benny's mosaic layout is blocked for the same reason."
     }
   ]
 }
