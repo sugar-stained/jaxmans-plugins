@@ -52,11 +52,6 @@
       "note": "Blown-out \"funny mic\" with a bit of walkie-talkie."
     },
     {
-      "title": "Clean Links",
-      "status": "done",
-      "note": "Removes tracking junk from links you send."
-    },
-    {
       "title": "Link Check",
       "status": "done",
       "note": "Warns before opening links that look like scams."
@@ -75,6 +70,11 @@
       "title": "Better Search",
       "status": "done",
       "note": "Leave images, links, files or spoilers out of message search."
+    },
+    {
+      "title": "Clean Links",
+      "status": "doing",
+      "note": "Removes tracking junk from links you send."
     },
     {
       "title": "Clean Chat",
