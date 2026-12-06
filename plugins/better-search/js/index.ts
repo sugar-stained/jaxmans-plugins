@@ -29,7 +29,7 @@ const TYPES = [
 	['file', 'Files'],
 	['embed', 'Embeds'],
 	['sticker', 'Stickers'],
-	['sound', 'Voice messages and audio'],
+	['sound', 'Audio'],
 	['poll', 'Polls'],
 ] as const
 type Spoilers = 'show' | 'hide' | 'only'
@@ -70,12 +70,7 @@ function rewriteSearchUrl(url: string): string {
 	const sp = spoilerSetting(s)
 	spoilerMode = sp === 'show' ? null : sp
 	typedSpoiler = null
-	voiceOnly = !!s.voiceOnly
-	// Voice messages are audio files, so Discord can narrow it down first.
-	if (voiceOnly) {
-		has.delete('-sound')
-		has.add('sound')
-	}
+	voiceOnly = false
 
 	const out: string[][] = []
 	for (const [k, v] of params) {
@@ -132,7 +127,7 @@ function currentSpoiler(): 'hide' | 'only' | null {
 	const sp = spoilerSetting(data())
 	return sp === 'show' ? null : sp
 }
-const currentVoice = () => !!data().voiceOnly
+const currentVoice = () => false
 const filtering = () => !!currentSpoiler() || currentVoice()
 
 /** True if a message should stay in search results. */
@@ -284,12 +279,8 @@ function ourMenuItems(template: any): any[] {
 			setSpoilers(sp === 'hide' ? 'show' : 'hide')
 			after(sp === 'hide' ? 'Spoilers are back.' : 'Spoilers hidden.')
 		}),
-		make('Has a voice message', ['MicrophoneIcon', 'VoiceNormalIcon'], !!d.voiceOnly, () => {
-			storage.set({ ...data(), voiceOnly: !d.voiceOnly })
-			after(d.voiceOnly ? 'Showing everything.' : 'Only voice messages.')
-		}),
 	]
-	if (sp !== 'show' || d.voiceOnly || d.exclude.length)
+	if (sp !== 'show' || d.exclude.length)
 		items.push({
 			...make('Clear extra filters', ['XSmallIcon', 'CloseSmallIcon', 'CircleXIcon'], false, () => {
 				storage.set({ ...data(), spoilers: 'show', hideSpoilers: false, voiceOnly: false, exclude: [] })
@@ -392,15 +383,6 @@ function Settings() {
 				D.TableRowGroup,
 				{ title: 'Spoilers' },
 				...spoilerRows(spoilerSetting(s)),
-			),
-			h(
-				D.TableRowGroup,
-				{ title: 'Voice messages' },
-				h(D.TableSwitchRow, {
-					label: 'Only voice messages',
-					value: !!s.voiceOnly,
-					onValueChange: (v: boolean) => storage.set({ ...data(), voiceOnly: v }),
-				}),
 			),
 			h(
 				D.TableRowGroup,
