@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Jaxman's Plugins",
-  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Translate, Shop Search, Smooth Stickers and Better Search for Valenced.",
+  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Translate, Shop Search, Smooth Stickers, Better Search and User Tags for Valenced.",
   "plugins": {
     "jaxman.bettersearch": {
       "name": "Better Search",
@@ -465,6 +465,29 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.translate@0.1.0.zip",
           "sha256": "1fe1993b158676ff4e075d60dcd400239071392d1ebf87125da693134dc21d16",
           "size": 2630,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "jaxman.usertags": {
+      "name": "User Tags",
+      "description": "Give anyone your own tag, like Bestie or Owes me $5. It shows next to their name in chat. Only you see it.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.usertags@0.1.0.zip",
+          "sha256": "8b680a6836a4eaf2fe9d924b84f9852da5b6e90083feb2bda9e5b40ac52eded4",
+          "size": 3468,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
