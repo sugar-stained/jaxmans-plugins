@@ -64,14 +64,16 @@ function activitiesIn(channelId: string): any[] {
 
 /** Everyone in an activity, however Discord keeps the list. */
 function playerIds(a: any): string[] {
-	const raw = a?.userIds ?? a?.participants ?? a?.users ?? a?.connectedUserIds ?? []
+	const inner = a?.embeddedActivity ?? a?.activity ?? a?.instance ?? a
+	const raw = inner?.userIds ?? inner?.participants ?? inner?.users ?? inner?.connectedUserIds ?? a?.userIds ?? []
 	const list = raw instanceof Set ? [...raw] : Array.isArray(raw) ? raw : typeof raw === 'object' ? Object.keys(raw) : []
 	return list.map((x: any) => (typeof x === 'string' ? x : x?.userId ?? x?.user_id ?? x?.id)).filter(Boolean)
 }
 
 function activityName(a: any): string {
-	const id = a?.applicationId ?? a?.application_id ?? a?.application?.id
-	return a?.application?.name ?? (id && appStore()?.getApplication?.(id)?.name) ?? 'Activity'
+	const inner = a?.embeddedActivity ?? a?.activity ?? a
+	const id = a?.applicationId ?? a?.application_id ?? a?.application?.id ?? inner?.applicationId ?? inner?.application_id
+	return a?.application?.name ?? a?.name ?? inner?.application?.name ?? (id && appStore()?.getApplication?.(id)?.name) ?? 'Activity'
 }
 
 function avatarUrl(u: any, guildId?: string): string | null {
@@ -83,14 +85,15 @@ function avatarUrl(u: any, guildId?: string): string | null {
 	return null
 }
 
-function PlayersSheet({ channelId, guildId }: { channelId: string; guildId?: string }) {
+function PlayersSheet({ channelId, guildId, apps }: { channelId?: string; guildId?: string; apps?: any[] }) {
 	const [, tick] = React.useState(0)
 	// Keeps the list current while the sheet is open.
 	React.useEffect(() => {
 		const t = setInterval(() => tick(x => x + 1), 2000)
 		return () => clearInterval(t)
 	}, [])
-	const list = activitiesIn(channelId)
+	const fromChannel = channelId ? activitiesIn(channelId) : []
+	const list = fromChannel.length ? fromChannel : (apps ?? [])
 	if (list[0] && !stats.sample) stats.sample = Object.keys(list[0]).join('/')
 	return h(
 		D.ActionSheet,
@@ -123,9 +126,9 @@ function PlayersSheet({ channelId, guildId }: { channelId: string; guildId?: str
 	)
 }
 
-function openPlayers(channelId: string, guildId?: string) {
+function openPlayers(channelId?: string, guildId?: string, apps?: any[]) {
 	stats.opened++
-	;(ActionSheetActionCreators as any).openLazy(Promise.resolve({ default: PlayersSheet }), 'activity-players', { channelId, guildId }, 'stack')
+	;(ActionSheetActionCreators as any).openLazy(Promise.resolve({ default: PlayersSheet }), 'activity-players', { channelId, guildId, apps }, 'stack')
 }
 
 /** The activity icon in a channel row: tapping or holding it opens the player list. */
@@ -141,10 +144,12 @@ function hookIcon(exports: any) {
 			if (!stats.props) stats.props = Object.keys(p).join('/')
 			const channel = p.channel ?? p.item?.channel
 			const channelId = channel?.id ?? p.channelId ?? p.channel_id
-			if (!out || !channelId) return out
+			const apps = Array.isArray(p.embeddedApps) ? p.embeddedApps : p.embeddedApps ? [...(p.embeddedApps.values?.() ?? Object.values(p.embeddedApps))] : undefined
+			if (!out || (!channelId && !apps?.length)) return out
 			stats.icons++
+			if (apps?.[0] && !stats.sample) stats.sample = `icon app: ${Object.keys(apps[0]).join('/')}`
 			const guildId = channel?.guild_id ?? channel?.guildId ?? p.guildId
-			const open = () => openPlayers(channelId, guildId)
+			const open = () => openPlayers(channelId, guildId, apps)
 			return h(ReactNative.Pressable, { onPress: open, onLongPress: open, hitSlop: 8, accessibilityLabel: 'See who’s playing' }, out)
 		} catch {
 			return out
@@ -222,6 +227,30 @@ function addMenuRow(tree: any, channelId: string, guildId?: string): boolean {
 	return insert(tree, 0)
 }
 
+/** Stand-ins for the inner pieces of Discord's channel menu, made once per piece. */
+const inners = new WeakMap<any, any>()
+function innerFor(Type: any): any {
+	let W = inners.get(Type)
+	if (W) return W
+	W = function ActivityPlayersMenuPiece(props: any) {
+		const { __apChannelId, __apGuildId, ...rest } = props
+		// Class pieces can't be called directly; leave those as they are.
+		if (Type.prototype?.isReactComponent) return h(Type, rest)
+		const built = Type(rest)
+		try {
+			if (addMenuRow(built, __apChannelId, __apGuildId)) {
+				if (!stats.menu.includes('own group')) stats.menu = 'menu ✓ (inside)'
+			} else if (React.isValidElement(built) && typeof (built as any).type === 'function') {
+				// One more level down.
+				return h(innerFor((built as any).type), { ...(built as any).props, __apChannelId, __apGuildId })
+			} else stats.menu = 'menu: no spot inside'
+		} catch {}
+		return built
+	}
+	inners.set(Type, W)
+	return W
+}
+
 function hookChannelMenu(exports: any) {
 	const d = exports?.default
 	const t: [any, string] | null = typeof d === 'function' ? [exports, 'default'] : d && typeof d.type === 'function' ? [d, 'type'] : null
@@ -233,6 +262,7 @@ function hookChannelMenu(exports: any) {
 			return args
 		}),
 		after(t[0], t[1], (result: any) => {
+			let out = result
 			safely('menu row', () => {
 				const channel = props?.channel
 				const channelId = channel?.id ?? props?.channelId
@@ -240,11 +270,19 @@ function hookChannelMenu(exports: any) {
 					stats.menu = `menu: no channel (${Object.keys(props ?? {}).join('/')})`
 					return
 				}
-				const ok = addMenuRow(result, channelId, channel?.guild_id ?? props?.guildId)
+				const guildId = channel?.guild_id ?? props?.guildId
+				// Discord's sheet is a wrapper; the rows are built by the piece inside it. Draw that piece
+				// through a stand-in so the row can be added to what it builds.
+				if (React.isValidElement(result) && typeof (result as any).type === 'function' && !addMenuRow(result, channelId, guildId)) {
+					out = h(innerFor((result as any).type), { ...(result as any).props, __apChannelId: channelId, __apGuildId: guildId })
+					stats.menu = 'menu: looking inside'
+					return
+				}
+				const ok = addMenuRow(result, channelId, guildId)
 				if (!ok) stats.menu = `menu: no spot (${React.isValidElement(result) ? (typeof (result as any).type === 'string' ? (result as any).type : ((result as any).type?.name ?? 'component')) : typeof result})`
 				else if (!stats.menu.includes('own group')) stats.menu = 'menu ✓'
 			})
-			return result
+			return out
 		}),
 	)
 }
