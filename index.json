@@ -478,10 +478,10 @@
     },
     "jaxman.usertags": {
       "name": "User Tags",
-      "description": "Give anyone your own tag, like Bestie or Owes me $5. It shows next to their name in chat. Only you see it.",
+      "description": "Give anyone your own tag, like Bestie or Owes me $5, and optionally show Owner, Admin and Mod tags. Only you see them.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.2.1"
+        "latest": "0.3.0"
       },
       "versions": {
         "0.1.0": {
@@ -553,6 +553,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.usertags@0.2.1.zip",
           "sha256": "b089723a781b95b43e291e9d079b4e928e5d2f84c925ac4f0f3e7293609c0cf5",
           "size": 4409,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.3.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.usertags@0.3.0.zip",
+          "sha256": "22ca0a3a18c05040c0f8821892e89875cef69390d8ef1d2b5ec1586c3cedc7e5",
+          "size": 5381,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
