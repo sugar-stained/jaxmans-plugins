@@ -2,6 +2,8 @@
 
 Repo link for Valenced: `https://sugar-stained.github.io/jaxmans-plugins/index.json`
 
+Use that link, not this GitHub page's link. The GitHub page link gives an "Unexpected JSON token" error in Valenced.
+
 Made with Claude (AI). Feel free to fork or rewrite, just credit this repo.
 
 ## Voice Changer (Android only)
