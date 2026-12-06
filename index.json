@@ -8,7 +8,7 @@
       "description": "See who's in an activity (like Wordle): hold the channel and tap See who's playing, or tap the activity icon.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.2.2"
+        "latest": "0.2.3"
       },
       "versions": {
         "0.1.0": {
@@ -54,6 +54,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.activityplayers@0.2.2.zip",
           "sha256": "d4cd583b3f017824954287e4a1ec2270fb9c6836bf72792910c152f71c6e0162",
           "size": 4021,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.2.3": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.activityplayers@0.2.3.zip",
+          "sha256": "dd975014d372345250bb6e209c6ea9e3f345be75ac6ff608208e8b7f728bb2c2",
+          "size": 3896,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -181,7 +194,7 @@
       "description": "Swap the Discord logo on the home button (the one that opens your DMs) for any image from your phone or a link, animated GIFs included.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.2.3"
+        "latest": "0.2.4"
       },
       "versions": {
         "0.1.0": {
@@ -248,6 +261,19 @@
               "version": "*"
             }
           }
+        },
+        "0.2.4": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.customhomeicon@0.2.4.zip",
+          "sha256": "797533ae351a3cfaab0c666e653cff3d7ee95e1ff7e3d0b07ab81f84f480c3da",
+          "size": 4239,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
@@ -256,13 +282,26 @@
       "description": "Shows the PC-style Recent Activity cards on profiles (games, music, time ago, Trending and Marathon badges) using Discord's own built-in cards.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.recentactivity@0.1.0.zip",
           "sha256": "72ea9891955338a996cbc26ee1d0dd08b8d1cbbc9fb2fbd002360dee9a5c69fc",
           "size": 1441,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.1.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.recentactivity@0.1.1.zip",
+          "sha256": "aa74537611b60fdeada1d2cc7ab13916519c9cf04c75f039ccc4cd31f3b704f5",
+          "size": 1758,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -279,7 +318,7 @@
       "description": "Adds a search button to the Discord Shop so you can find items by name instead of scrolling.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.3.8"
+        "latest": "0.3.9"
       },
       "versions": {
         "0.1.0": {
@@ -450,6 +489,19 @@
               "version": "*"
             }
           }
+        },
+        "0.3.9": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.shopsearch@0.3.9.zip",
+          "sha256": "d6f21f5cac205b2083eaf2c4108b6b073b2d5ff415de7337613d8f62080451af",
+          "size": 3932,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
@@ -458,7 +510,7 @@
       "description": "Stops the sticker picker from lagging. Animated stickers load lighter, or can sit still. Chat is not affected.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.2.0"
+        "latest": "0.2.1"
       },
       "versions": {
         "0.1.0": {
@@ -512,6 +564,19 @@
               "version": "*"
             }
           }
+        },
+        "0.2.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.smoothstickers@0.2.1.zip",
+          "sha256": "44d5fd221b25688e43c2ebf160f5fc76e5209f4859355cc1482666067e01dced",
+          "size": 3110,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
@@ -520,13 +585,26 @@
       "description": "Hold any message and tap Translate to read it in your language. Only the message you pick is sent to Google Translate.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.translate@0.1.0.zip",
           "sha256": "1fe1993b158676ff4e075d60dcd400239071392d1ebf87125da693134dc21d16",
           "size": 2630,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.1.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.translate@0.1.1.zip",
+          "sha256": "a102a3341adc0fc3a5262707f95f3c481c0b253652039301c490fd649ae81a0a",
+          "size": 3000,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
@@ -543,7 +621,7 @@
       "description": "Give anyone your own tag, like Bestie or Owes me $5, and optionally show Owner, Admin and Mod tags. Only you see them.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.3.2"
+        "latest": "0.3.3"
       },
       "versions": {
         "0.1.0": {
@@ -662,6 +740,19 @@
               "version": "*"
             }
           }
+        },
+        "0.3.3": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.usertags@0.3.3.zip",
+          "sha256": "6396daf7711269a2e90838a5c679b1c2c704e68ae9d97e83bf2e2cc31aa6dd7f",
+          "size": 5480,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
         }
       }
     },
@@ -670,7 +761,7 @@
       "description": "Change your voice in calls. Pick a voice or make your own.",
       "author": "jaxman1306 (https://github.com/jaxman1306)",
       "channels": {
-        "latest": "0.21.14"
+        "latest": "0.21.15"
       },
       "versions": {
         "0.17.0": {
@@ -872,6 +963,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@0.21.14.zip",
           "sha256": "3d05281245b5f44990c82c997f702d4a4f7d834ad5d69e0d0f3c0c4575dfdd79",
           "size": 113575,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.21.15": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@0.21.15.zip",
+          "sha256": "d270fac2ea459a6b358d2512dc5a67f47fbe676111b96b4d4fc5b19c5d00029f",
+          "size": 113179,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
