@@ -361,6 +361,50 @@ function hookFilterMenu(exports: any) {
 	})
 }
 
+/**
+ * Every search tab (Messages, Media, Files, Links) gets its results from this one hook. The
+ * spoiler filter is applied to that list, so grids have no empty slots, and since it re-runs
+ * when a filter changes, results update right away without searching again.
+ */
+function filteredCopy(v: any, depth = 0): any {
+	if (depth > 3 || !v || typeof v !== 'object') return v
+	if (Array.isArray(v)) {
+		if (v.length && v.some(r => looksLikeMessage(resultMessage(r)))) return filterResults(v)
+		return v
+	}
+	let changed = false
+	const out: any = Array.isArray(v) ? [] : { ...v }
+	for (const k of Object.keys(v)) {
+		const nv = filteredCopy(v[k], depth + 1)
+		if (nv !== v[k]) {
+			out[k] = nv
+			changed = true
+		}
+	}
+	return changed ? out : v
+}
+function hookSearchMessages(exports: any) {
+	const key = typeof exports?.default === 'function' ? 'default' : Object.keys(exports ?? {}).find(k => /^use/.test(k) && typeof exports[k] === 'function')
+	if (!key) return
+	const orig = exports[key]
+	const wrapped = function (this: any, ...a: any[]) {
+		// A hook inside Discord's hook, always called, so filter changes re-draw the results.
+		storage.use()
+		const out = orig.apply(this, a)
+		try {
+			return filtering() ? filteredCopy(out) : out
+		} catch {
+			return out
+		}
+	}
+	Object.assign(wrapped, orig)
+	exports[key] = wrapped
+	stats.menu = stats.menu || 0
+	cleanups.push(() => {
+		if (exports[key] === wrapped) exports[key] = orig
+	})
+}
+
 function Settings() {
 	const saved = (storage.use() as Data | undefined) ?? data()
 	const s = { exclude: [], hideSpoilers: false, ...saved } as Data
@@ -408,9 +452,7 @@ export default plugin({
 			'modules/search/native/components/layout/SearchBar.tsx',
 		])
 			cleanups.push(getModuleWithImportedPath(path, hookMenuOwner) as unknown as () => unknown)
-		const R = 'modules/search/native/components/list/rows/'
-		for (const n of ['MessageRow'])
-			cleanups.push(getModuleWithImportedPath(`${R}${n}.tsx`, hookResultRow(n)) as unknown as () => unknown)
+		cleanups.push(getModuleWithImportedPath('modules/search/native/components/tabs/hooks/useSearchMessages.tsx', hookSearchMessages) as unknown as () => unknown)
 		cleanups.push(
 			onAnyFluxEventDispatched(p => {
 				const t = String((p as any)?.type ?? '')
