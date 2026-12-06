@@ -476,9 +476,9 @@ export default plugin({
 		// Discord's row builder is a class called RowManager, exported either directly or as default.
 		// It's usually loaded already (chat is open at start), so look for it first, then wait for it.
 		safely('chat lookup', () => {
-			const [direct] = lookupModule(withName('RowManager')) as any
+			const [direct] = ((lookupModule(withName('RowManager')) as any) ?? []) as any
 			if (direct) hookRowManager(direct)
-			const [ns] = lookupModule(withDefaultExport(withName('RowManager'))) as any
+			const [ns] = ((lookupModule(withDefaultExport(withName('RowManager'))) as any) ?? []) as any
 			if (ns?.default) hookRowManager(ns.default)
 		})
 		safely('chat', () => {
