@@ -181,8 +181,12 @@ function hookResultRow(name: string) {
 		if (!t) return
 		const orig = t[0][t[1]]
 		const wrapped = function (this: any, ...a: any[]) {
+			// Re-draws the row as soon as a filter changes, so there's no need to search again.
+			storage.use()
 			const props = a[0]
 			if (!stats.rowProps[name]) stats.rowProps[name] = Object.keys(props ?? {}).join('/')
+			// Discord's own row always runs (its hooks must run every time), then it's hidden if needed.
+			const out = orig.apply(this, a)
 			if (filtering()) {
 				const m = findMessage(props)
 				if (m && !keepMessage(m)) {
@@ -190,7 +194,7 @@ function hookResultRow(name: string) {
 					return null
 				}
 			}
-			return orig.apply(this, a)
+			return out
 		}
 		Object.assign(wrapped, orig)
 		t[0][t[1]] = wrapped
@@ -269,7 +273,7 @@ function ourMenuItems(template: any): any[] {
 		const IconComponent = icon(...iconNames) ?? template?.IconComponent
 		return { ...(template ?? {}), label: on ? `${label} (on)` : label, IconComponent, action, variant: 'default' }
 	}
-	const after = (msg: string) => toast(`${msg} Search again to update the results.`)
+	const after = (msg: string) => toast(msg)
 	const items = [
 		make('Has a spoiler', ['EyeIcon'], sp === 'only', () => {
 			setSpoilers(sp === 'only' ? 'show' : 'only')
@@ -405,13 +409,12 @@ export default plugin({
 		])
 			cleanups.push(getModuleWithImportedPath(path, hookMenuOwner) as unknown as () => unknown)
 		const R = 'modules/search/native/components/list/rows/'
-		for (const n of ['MessageRow', 'MediaGridItem', 'FileGridItem', 'LinkGridItem'])
+		for (const n of ['MessageRow'])
 			cleanups.push(getModuleWithImportedPath(`${R}${n}.tsx`, hookResultRow(n)) as unknown as () => unknown)
 		cleanups.push(
 			onAnyFluxEventDispatched(p => {
 				const t = String((p as any)?.type ?? '')
 				if (/SEARCH/.test(t) && !stats.events.includes(t)) stats.events = `${stats.events} ${t}`.trim().slice(-200)
-				if (filtering() && /SEARCH/.test(t)) filterPayload(p)
 				return p
 			}),
 		)
