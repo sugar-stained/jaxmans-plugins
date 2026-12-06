@@ -14,7 +14,9 @@ import { Design } from '@valenced/discord/design'
 import { onAnyFluxEventDispatched } from '@valenced/discord/flux'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { getJsonStorage, pluginStoragePathFor } from '@valenced/json-storage'
+import { ToastActionCreators } from '@valenced/discord/actions'
 import { React, ReactNative } from '@valenced/react'
+import { lookupGeneratedIconComponent } from '@valenced/utils/discord'
 
 const ID = 'jaxman.bettersearch'
 const h = React.createElement as any
@@ -31,7 +33,7 @@ const TYPES = [
 	['poll', 'Polls'],
 ] as const
 type Spoilers = 'show' | 'hide' | 'only'
-type Data = { exclude: string[]; hideSpoilers: boolean; spoilers?: Spoilers }
+type Data = { exclude: string[]; hideSpoilers: boolean; spoilers?: Spoilers; voiceOnly?: boolean }
 const storage = getJsonStorage<Data>(pluginStoragePathFor(ID, 'settings.json'), { default: { exclude: [], hideSpoilers: false } })
 const data = (): Data => ({ exclude: [], hideSpoilers: false, ...((storage.cache as Data | undefined) ?? {}) })
 const spoilerSetting = (d: Data): Spoilers => d.spoilers ?? (d.hideSpoilers ? 'hide' : 'show')
@@ -43,6 +45,8 @@ const setSpoilers = (v: Spoilers) => {
 const stats = { searches: 0, hidden: 0, menu: 0 }
 /** How the latest search wants spoilers handled: hide them, keep only them, or leave them. */
 let spoilerMode: 'hide' | 'only' | null = null
+/** Only voice messages in the latest search. */
+let voiceOnly = false
 
 const TOKEN = /(^|\s)(-?)has:(\w+)(?=\s|$)/gi
 
@@ -65,6 +69,12 @@ function rewriteSearchUrl(url: string): string {
 	for (const t of s.exclude) if (!has.has(t)) has.add(`-${t}`)
 	const sp = spoilerSetting(s)
 	spoilerMode = sp === 'show' ? null : sp
+	voiceOnly = !!s.voiceOnly
+	// Voice messages are audio files, so Discord can narrow it down first.
+	if (voiceOnly) {
+		has.delete('-sound')
+		has.add('sound')
+	}
 
 	const out: string[][] = []
 	for (const [k, v] of params) {
@@ -111,10 +121,18 @@ function resultMessage(r: any): any {
 	return r
 }
 
+/** Discord marks voice messages with a flag on the message. */
+const isVoice = (m: any) => (((m?.flags ?? 0) & 8192) !== 0) || (m?.attachments ?? []).some((a: any) => a?.waveform || ((a?.flags ?? 0) & 8192) !== 0)
+
+const filtering = () => !!spoilerMode || voiceOnly
+
 function filterResults(list: any[]): any[] {
-	if (!spoilerMode) return list
+	if (!filtering()) return list
 	const keep = list.filter(r => {
-		const s = hasSpoiler(resultMessage(r))
+		const m = resultMessage(r)
+		if (voiceOnly && !isVoice(m)) return false
+		if (!spoilerMode) return true
+		const s = hasSpoiler(m)
 		return spoilerMode === 'hide' ? !s : s
 	})
 	stats.hidden += list.length - keep.length
@@ -123,7 +141,7 @@ function filterResults(list: any[]): any[] {
 
 /** Finds the list of found messages in a search result event and filters it. */
 function filterPayload(p: any): any {
-	if (!spoilerMode || !p || typeof p !== 'object') return p
+	if (!filtering() || !p || typeof p !== 'object') return p
 	let changed = false
 	for (const key of ['messages', 'results', 'searchResults']) {
 		const v = p[key]
@@ -184,6 +202,102 @@ function SearchSpoilerFilter() {
 	)
 }
 
+const toast = (text: string) => {
+	try {
+		;(ToastActionCreators as any).open('bettersearch', { text })
+	} catch {}
+}
+const icon = (...names: string[]) => {
+	for (const n of names) {
+		const c = lookupGeneratedIconComponent(n as any)
+		if (c) return c
+	}
+	return undefined
+}
+
+/** Our filters, in the same shape as Discord's own "Filter results..." items. */
+function ourMenuItems(template: any): any[] {
+	const d = data()
+	const sp = spoilerSetting(d)
+	const make = (label: string, iconNames: string[], on: boolean, action: () => void) => {
+		const IconComponent = icon(...iconNames) ?? template?.IconComponent
+		return { ...(template ?? {}), label: on ? `${label} (on)` : label, IconComponent, action, variant: 'default' }
+	}
+	const after = (msg: string) => toast(`${msg} Search again to update the results.`)
+	const items = [
+		make('Has a spoiler', ['EyeIcon'], sp === 'only', () => {
+			setSpoilers(sp === 'only' ? 'show' : 'only')
+			after(sp === 'only' ? 'Showing everything.' : 'Only messages with spoilers.')
+		}),
+		make('Hide spoilers', ['EyeSlashIcon', 'EyeIcon'], sp === 'hide', () => {
+			setSpoilers(sp === 'hide' ? 'show' : 'hide')
+			after(sp === 'hide' ? 'Spoilers are back.' : 'Spoilers hidden.')
+		}),
+		make('Has a voice message', ['MicrophoneIcon', 'VoiceNormalIcon'], !!d.voiceOnly, () => {
+			storage.set({ ...data(), voiceOnly: !d.voiceOnly })
+			after(d.voiceOnly ? 'Showing everything.' : 'Only voice messages.')
+		}),
+	]
+	if (sp !== 'show' || d.voiceOnly || d.exclude.length)
+		items.push({
+			...make('Clear extra filters', ['XSmallIcon', 'CloseSmallIcon', 'CircleXIcon'], false, () => {
+				storage.set({ ...data(), spoilers: 'show', hideSpoilers: false, voiceOnly: false, exclude: [] })
+				after('Extra filters cleared.')
+			}),
+			variant: 'destructive',
+		})
+	return items
+}
+
+/** Finds Discord's "Filter results..." menu in what a search component draws and adds our items. */
+function addToMenu(el: any, depth = 0): any {
+	if (!React.isValidElement(el) || depth > 8) return null
+	const props: any = (el as any).props ?? {}
+	const items = props.items
+	if (Array.isArray(items) && items.length && 'title' in props) {
+		const flat = items.flat()
+		if (flat.some((i: any) => i?.__betterSearch)) return el
+		const template = flat.find((i: any) => i && typeof i === 'object' && 'label' in i)
+		if (!template) return null
+		const ours = ourMenuItems(template).map(i => ({ ...i, __betterSearch: true }))
+		stats.menu++
+		// Grouped menus get our items as their own group; flat menus get them at the end.
+		const next = Array.isArray(items[0]) ? [...items, ours] : [...items, ...ours]
+		return React.cloneElement(el, { items: next })
+	}
+	const kids = React.Children.toArray(props.children)
+	for (let i = 0; i < kids.length; i++) {
+		const r = addToMenu(kids[i], depth + 1)
+		if (r) {
+			if (r === kids[i]) return el
+			const out = [...kids]
+			out[i] = r
+			return React.cloneElement(el, {}, ...out)
+		}
+	}
+	return null
+}
+
+function hookMenuOwner(exports: any) {
+	const d = exports?.default
+	const t: [any, string] | null = typeof d === 'function' ? [exports, 'default'] : d && typeof d.type === 'function' ? [d, 'type'] : null
+	if (!t) return
+	const orig = t[0][t[1]]
+	const wrapped = function (this: any, ...a: any[]) {
+		const out = orig.apply(this, a)
+		try {
+			return addToMenu(out) ?? out
+		} catch {
+			return out
+		}
+	}
+	Object.assign(wrapped, orig)
+	t[0][t[1]] = wrapped
+	cleanups.push(() => {
+		if (t[0][t[1]] === wrapped) t[0][t[1]] = orig
+	})
+}
+
 function hookFilterMenu(exports: any) {
 	const d = exports?.default
 	const t: [any, string] | null = typeof d === 'function' ? [exports, 'default'] : d && typeof d.type === 'function' ? [d, 'type'] : null
@@ -230,6 +344,15 @@ function Settings() {
 			),
 			h(
 				D.TableRowGroup,
+				{ title: 'Voice messages' },
+				h(D.TableSwitchRow, {
+					label: 'Only voice messages',
+					value: !!s.voiceOnly,
+					onValueChange: (v: boolean) => storage.set({ ...data(), voiceOnly: v }),
+				}),
+			),
+			h(
+				D.TableRowGroup,
 				{ title: 'For one search' },
 				h(D.TableRow, { label: 'Type -has:image', subLabel: 'Works with image, video, link, file, embed, sticker, sound and poll.' }),
 				h(D.TableRow, { label: 'Type -has:spoiler', subLabel: 'Hides spoilers. Type has:spoiler to only see spoilers.' }),
@@ -237,7 +360,7 @@ function Settings() {
 			h(
 				D.Text,
 				{ variant: 'text-xs/normal', color: 'text-muted' },
-				stats.searches || stats.menu ? `Searches changed: ${stats.searches} · spoiler results hidden: ${stats.hidden} · spoiler filter shown in search: ${stats.menu ? 'yes' : 'no'}` : 'Search something, then come back here to check it’s working.',
+				stats.searches || stats.menu ? `Searches changed: ${stats.searches} · spoiler results hidden: ${stats.hidden} · filters in the search menu: ${stats.menu ? 'yes' : 'no'}` : 'Search something, then come back here to check it’s working.',
 			),
 		),
 	)
@@ -247,13 +370,16 @@ export default plugin({
 	SettingsComponent: Settings,
 	start() {
 		hookRequests()
-		cleanups.push(
-			getModuleWithImportedPath('modules/search/native/components/layout/autocomplete/SearchFilterSuggestions.tsx', hookFilterMenu) as unknown as () => unknown,
-		)
+		for (const path of [
+			'modules/search/native/components/layout/autocomplete/SearchFilterButton.tsx',
+			'modules/search/native/components/layout/SearchScreenSearchBar.tsx',
+			'modules/search/native/components/layout/SearchBar.tsx',
+		])
+			cleanups.push(getModuleWithImportedPath(path, hookMenuOwner) as unknown as () => unknown)
 		cleanups.push(
 			onAnyFluxEventDispatched(p => {
 				const t = String((p as any)?.type ?? '')
-				if (spoilerMode && /SEARCH/.test(t)) filterPayload(p)
+				if (filtering() && /SEARCH/.test(t)) filterPayload(p)
 				return p
 			}),
 		)
