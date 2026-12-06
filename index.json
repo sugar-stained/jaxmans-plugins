@@ -8,7 +8,7 @@
       "description": "See who's in an activity (like Wordle): hold the channel and tap See who's playing, or tap the activity icon.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.2.1"
+        "latest": "0.2.2"
       },
       "versions": {
         "0.1.0": {
@@ -41,6 +41,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.activityplayers@0.2.1.zip",
           "sha256": "d5f3d8b9aa141b6bfa59341a221a6220c0aad1e0bd569d887c90c69fb74b42fb",
           "size": 3666,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.2.2": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.activityplayers@0.2.2.zip",
+          "sha256": "d4cd583b3f017824954287e4a1ec2270fb9c6836bf72792910c152f71c6e0162",
+          "size": 4021,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
