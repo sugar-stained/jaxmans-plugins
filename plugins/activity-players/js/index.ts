@@ -13,12 +13,13 @@ import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { lookupModule } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
+import { after, before } from '@valenced/patcher'
 import { React, ReactNative } from '@valenced/react'
 
 const h = React.createElement as any
 const D: any = Design
 
-const stats = { icons: 0, opened: 0, store: 'waiting', props: '', errors: [] as string[] }
+const stats = { icons: 0, opened: 0, store: 'waiting', props: '', menu: '', storeFns: '', sample: '', errors: [] as string[] }
 const cleanups: Array<() => unknown> = []
 let activities: any = null
 
@@ -90,6 +91,7 @@ function PlayersSheet({ channelId, guildId }: { channelId: string; guildId?: str
 		return () => clearInterval(t)
 	}, [])
 	const list = activitiesIn(channelId)
+	if (list[0] && !stats.sample) stats.sample = Object.keys(list[0]).join('/')
 	return h(
 		D.ActionSheet,
 		{ scrollable: true },
@@ -155,6 +157,63 @@ function hookIcon(exports: any) {
 	})
 }
 
+/** Puts "See who's playing" into Discord's channel menu (hold a channel) when an activity is running there. */
+function addMenuRow(tree: any, channelId: string, guildId?: string): boolean {
+	const list = activitiesIn(channelId)
+	const count = list.reduce((n, a) => n + playerIds(a).length, 0)
+	const looksLikeRow = (el: any) => React.isValidElement(el) && typeof (el.props as any)?.label === 'string' && typeof (el.props as any)?.onPress === 'function'
+	const visit = (el: any): boolean => {
+		if (!React.isValidElement(el)) return false
+		const kids = (el.props as any)?.children
+		if (Array.isArray(kids) && kids.some(looksLikeRow)) {
+			if (kids.some((k: any) => k?.key === 'activity-players')) return true
+			const RowType = (kids.find(looksLikeRow) as any).type
+			kids.unshift(
+				h(RowType, {
+					key: 'activity-players',
+					label: 'See who’s playing',
+					subLabel: list.length ? `${list.map(activityName).join(', ')} · ${count} playing` : 'No activity running here right now',
+					onPress: () => {
+						try {
+							;(ActionSheetActionCreators as any).hideActionSheet()
+						} catch {}
+						setTimeout(() => openPlayers(channelId, guildId), 250)
+					},
+				}),
+			)
+			return true
+		}
+		if (Array.isArray(kids)) return kids.some(visit)
+		return visit(kids)
+	}
+	return visit(tree)
+}
+
+function hookChannelMenu(exports: any) {
+	const d = exports?.default
+	const t: [any, string] | null = typeof d === 'function' ? [exports, 'default'] : d && typeof d.type === 'function' ? [d, 'type'] : null
+	if (!t) return
+	let props: any = null
+	cleanups.push(
+		before(t[0], t[1], (args: any) => {
+			props = args?.[0] ?? null
+			return args
+		}),
+		after(t[0], t[1], (result: any) => {
+			safely('menu row', () => {
+				const channel = props?.channel
+				const channelId = channel?.id ?? props?.channelId
+				if (!channelId) {
+					stats.menu = `menu: no channel (${Object.keys(props ?? {}).join('/')})`
+					return
+				}
+				stats.menu = addMenuRow(result, channelId, channel?.guild_id ?? props?.guildId) ? 'menu ✓' : 'menu: row spot not found'
+			})
+			return result
+		}),
+	)
+}
+
 function Settings() {
 	const [, tick] = React.useState(0)
 	React.useEffect(() => {
@@ -164,11 +223,11 @@ function Settings() {
 	return h(
 		ReactNative.ScrollView,
 		{ contentContainerStyle: { padding: 16, gap: 16 } },
-		h(D.Text, { variant: 'text-md/normal' }, 'When a channel has an activity running (like Wordle), its icon shows on the right of the channel in the list. Tap or hold that icon to see who’s playing.'),
+		h(D.Text, { variant: 'text-md/normal' }, 'When a channel has an activity running (like Wordle), hold the channel in the channel list and tap “See who’s playing”. You can also tap the activity’s icon next to the channel.'),
 		h(
 			D.Text,
 			{ variant: 'text-xs/normal', color: 'text-muted' },
-			`Activities: ${stats.store} · icons seen: ${stats.icons} · lists opened: ${stats.opened}${stats.props ? ` · icon info: ${stats.props}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
+			`Activities: ${stats.store} · icons seen: ${stats.icons} · lists opened: ${stats.opened}${stats.menu ? ` · ${stats.menu}` : ''}${stats.props ? ` · icon info: ${stats.props}` : ''}${stats.storeFns ? ` · store: ${stats.storeFns}` : ''}${stats.sample ? ` · activity info: ${stats.sample}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
 		),
 	)
 }
@@ -181,8 +240,21 @@ export default plugin({
 				getModuleWithImportedPath('modules/activities/EmbeddedActivitiesStore.tsx', (e: any) => {
 					activities = e
 					stats.store = 'ready'
+					try {
+						const st = e?.default ?? e
+						const names = new Set<string>()
+						let o = st
+						while (o && o !== Object.prototype) {
+							for (const k of Object.getOwnPropertyNames(o)) if (/activit|channel|participant|user/i.test(k) && typeof st[k] === 'function') names.add(k)
+							o = Object.getPrototypeOf(o)
+						}
+						stats.storeFns = [...names].slice(0, 20).join(', ')
+					} catch {}
 				}) as unknown as () => unknown,
 			)
+		})
+		safely('menu', () => {
+			cleanups.push(getModuleWithImportedPath('modules/channel/native/ChannelLongPressActionSheet.tsx', (e: any) => safely('menu hook', () => hookChannelMenu(e))) as unknown as () => unknown)
 		})
 		safely('icon', () => {
 			cleanups.push(getModuleWithImportedPath('modules/guild_sidebar/native/ChannelItemEmbeddedActivities.tsx', (e: any) => safely('icon hook', () => hookIcon(e))) as unknown as () => unknown)
