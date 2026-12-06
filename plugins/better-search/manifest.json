@@ -4,7 +4,7 @@
 	"name": "Better Search",
 	"description": "More search filters: leave out images, links, files and more, and hide spoilers from search results.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

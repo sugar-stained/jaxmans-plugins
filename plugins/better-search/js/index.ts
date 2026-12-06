@@ -42,7 +42,7 @@ const setSpoilers = (v: Spoilers) => {
 	storage.set({ ...d, spoilers: v, hideSpoilers: v === 'hide' })
 }
 
-const stats = { searches: 0, hidden: 0, menu: 0 }
+const stats = { searches: 0, hidden: 0, menu: 0, rowsHidden: 0, rowProps: {} as Record<string, string>, events: '' }
 /** How the latest search wants spoilers handled: hide them, keep only them, or leave them. */
 let spoilerMode: 'hide' | 'only' | null = null
 /** Only voice messages in the latest search. */
@@ -69,6 +69,7 @@ function rewriteSearchUrl(url: string): string {
 	for (const t of s.exclude) if (!has.has(t)) has.add(`-${t}`)
 	const sp = spoilerSetting(s)
 	spoilerMode = sp === 'show' ? null : sp
+	typedSpoiler = null
 	voiceOnly = !!s.voiceOnly
 	// Voice messages are audio files, so Discord can narrow it down first.
 	if (voiceOnly) {
@@ -83,7 +84,7 @@ function rewriteSearchUrl(url: string): string {
 			let text = dec(v)
 			text = text.replace(TOKEN, (_m, lead, neg, type) => {
 				const t = String(type).toLowerCase()
-				if (t === 'spoiler') spoilerMode = neg ? 'hide' : 'only'
+				if (t === 'spoiler') typedSpoiler = spoilerMode = neg ? 'hide' : 'only'
 				else if (TYPES.some(([id]) => id === t)) {
 					has.delete(neg ? t : `-${t}`)
 					has.add(neg ? `-${t}` : t)
@@ -124,34 +125,84 @@ function resultMessage(r: any): any {
 /** Discord marks voice messages with a flag on the message. */
 const isVoice = (m: any) => (((m?.flags ?? 0) & 8192) !== 0) || (m?.attachments ?? []).some((a: any) => a?.waveform || ((a?.flags ?? 0) & 8192) !== 0)
 
-const filtering = () => !!spoilerMode || voiceOnly
+/** What to apply right now: a typed -has:spoiler wins, otherwise the saved choice. */
+let typedSpoiler: 'hide' | 'only' | null = null
+function currentSpoiler(): 'hide' | 'only' | null {
+	if (typedSpoiler) return typedSpoiler
+	const sp = spoilerSetting(data())
+	return sp === 'show' ? null : sp
+}
+const currentVoice = () => !!data().voiceOnly
+const filtering = () => !!currentSpoiler() || currentVoice()
+
+/** True if a message should stay in search results. */
+function keepMessage(m: any): boolean {
+	if (!m || typeof m !== 'object') return true
+	if (currentVoice() && !isVoice(m)) return false
+	const sp = currentSpoiler()
+	if (!sp) return true
+	const s = hasSpoiler(m)
+	return sp === 'hide' ? !s : s
+}
 
 function filterResults(list: any[]): any[] {
 	if (!filtering()) return list
-	const keep = list.filter(r => {
-		const m = resultMessage(r)
-		if (voiceOnly && !isVoice(m)) return false
-		if (!spoilerMode) return true
-		const s = hasSpoiler(m)
-		return spoilerMode === 'hide' ? !s : s
-	})
+	const keep = list.filter(r => keepMessage(resultMessage(r)))
 	stats.hidden += list.length - keep.length
 	return keep
 }
 
-/** Finds the list of found messages in a search result event and filters it. */
-function filterPayload(p: any): any {
-	if (!filtering() || !p || typeof p !== 'object') return p
-	let changed = false
-	for (const key of ['messages', 'results', 'searchResults']) {
+const looksLikeMessage = (m: any) => !!m && typeof m === 'object' && typeof m.id === 'string' && ('content' in m || 'attachments' in m) && ('channel_id' in m || 'channelId' in m || 'author' in m)
+
+/** Finds lists of found messages anywhere in a search result event and filters them. */
+function filterPayload(p: any, depth = 0): any {
+	if (!filtering() || !p || typeof p !== 'object' || depth > 4) return p
+	for (const key of Object.keys(p)) {
 		const v = p[key]
-		if (Array.isArray(v) && v.length && v.some(r => resultMessage(r)?.id && 'content' in (resultMessage(r) ?? {}))) {
-			p[key] = filterResults(v)
-			changed = true
-		}
+		if (Array.isArray(v)) {
+			if (v.length && v.some(r => looksLikeMessage(resultMessage(r)))) p[key] = filterResults(v)
+			else if (v.length && typeof v[0] === 'object') for (const x of v.slice(0, 50)) filterPayload(x, depth + 1)
+		} else if (v && typeof v === 'object' && !looksLikeMessage(v)) filterPayload(v, depth + 1)
 	}
-	if (!changed && p.result && typeof p.result === 'object') filterPayload(p.result)
 	return p
+}
+
+/** Also hides result rows on screen, so it works however Discord loaded the results. */
+const MSG_KEYS = ['message', 'result', 'item', 'searchResult', 'data']
+function findMessage(props: any): any {
+	if (!props || typeof props !== 'object') return null
+	if (looksLikeMessage(props)) return props
+	for (const k of MSG_KEYS) {
+		const v = props[k]
+		if (looksLikeMessage(v)) return v
+		if (v && typeof v === 'object') for (const k2 of MSG_KEYS) if (looksLikeMessage(v[k2])) return v[k2]
+	}
+	return null
+}
+function hookResultRow(name: string) {
+	return (exports: any) => {
+		const d = exports?.default
+		const t: [any, string] | null = typeof d === 'function' ? [exports, 'default'] : d && typeof d.type === 'function' ? [d, 'type'] : null
+		if (!t) return
+		const orig = t[0][t[1]]
+		const wrapped = function (this: any, ...a: any[]) {
+			const props = a[0]
+			if (!stats.rowProps[name]) stats.rowProps[name] = Object.keys(props ?? {}).join('/')
+			if (filtering()) {
+				const m = findMessage(props)
+				if (m && !keepMessage(m)) {
+					stats.rowsHidden++
+					return null
+				}
+			}
+			return orig.apply(this, a)
+		}
+		Object.assign(wrapped, orig)
+		t[0][t[1]] = wrapped
+		cleanups.push(() => {
+			if (t[0][t[1]] === wrapped) t[0][t[1]] = orig
+		})
+	}
 }
 
 const cleanups: Array<() => unknown> = []
@@ -360,7 +411,7 @@ function Settings() {
 			h(
 				D.Text,
 				{ variant: 'text-xs/normal', color: 'text-muted' },
-				stats.searches || stats.menu ? `Searches changed: ${stats.searches} · spoiler results hidden: ${stats.hidden} · filters in the search menu: ${stats.menu ? 'yes' : 'no'}` : 'Search something, then come back here to check it’s working.',
+				stats.searches || stats.menu || stats.events ? `Searches changed: ${stats.searches} · spoiler results hidden: ${stats.hidden} · filters in the search menu: ${stats.menu ? 'yes' : 'no'} · rows hidden: ${stats.rowsHidden} · events: ${stats.events || 'none'} · rows: ${Object.entries(stats.rowProps).map(([k, v]) => `${k}(${v})`).join(' ') || 'none'}` : 'Search something, then come back here to check it’s working.',
 			),
 		),
 	)
@@ -376,9 +427,13 @@ export default plugin({
 			'modules/search/native/components/layout/SearchBar.tsx',
 		])
 			cleanups.push(getModuleWithImportedPath(path, hookMenuOwner) as unknown as () => unknown)
+		const R = 'modules/search/native/components/list/rows/'
+		for (const n of ['MessageRow', 'MediaGridItem', 'FileGridItem', 'LinkGridItem'])
+			cleanups.push(getModuleWithImportedPath(`${R}${n}.tsx`, hookResultRow(n)) as unknown as () => unknown)
 		cleanups.push(
 			onAnyFluxEventDispatched(p => {
 				const t = String((p as any)?.type ?? '')
+				if (/SEARCH/.test(t) && !stats.events.includes(t)) stats.events = `${stats.events} ${t}`.trim().slice(-200)
 				if (filtering() && /SEARCH/.test(t)) filterPayload(p)
 				return p
 			}),
