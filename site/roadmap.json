@@ -53,13 +53,18 @@
     },
     {
       "title": "Clean Links",
-      "status": "doing",
+      "status": "done",
       "note": "Removes tracking junk from links you send."
     },
     {
       "title": "Link Check",
-      "status": "doing",
+      "status": "done",
       "note": "Warns before opening links that look like scams."
+    },
+    {
+      "title": "Exact Time",
+      "status": "done",
+      "note": "Full date and time on messages."
     },
     {
       "title": "Clean Chat",
@@ -75,11 +80,6 @@
       "title": "Hide Words",
       "status": "doing",
       "note": "Hides messages with words you choose behind a spoiler."
-    },
-    {
-      "title": "Exact Time",
-      "status": "doing",
-      "note": "Full date and time on messages."
     },
     {
       "title": "Sound like a clip",
