@@ -13,7 +13,7 @@ import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { getJsonStorage, pluginStoragePathFor } from '@valenced/json-storage'
 import { lookupModule, waitForModules } from '@valenced/modules/finders'
-import { withDefaultExport, withName } from '@valenced/modules/finders/filters'
+import { withDefaultExport, withName, withProps } from '@valenced/modules/finders/filters'
 import { after, before } from '@valenced/patcher'
 import { React, ReactNative } from '@valenced/react'
 
@@ -23,7 +23,7 @@ const h = React.createElement as any
 const D: any = Design
 
 type Tag = { text: string; color: string; name?: string }
-type Data = { tags: Record<string, Tag> }
+type Data = { tags: Record<string, Tag>; staff?: boolean }
 const storage = getJsonStorage<Data>(pluginStoragePathFor(ID, 'tags.json'), { default: { tags: {} } })
 const tags = (): Record<string, Tag> => (storage.cache as Data | undefined)?.tags ?? {}
 const saveTag = (userId: string, tag: Tag | null) => {
@@ -31,7 +31,7 @@ const saveTag = (userId: string, tag: Tag | null) => {
 	for (const [k, v] of Object.entries(tags())) if (k !== userId) next[k] = v
 	if (tag) next[userId] = tag
 	// Replace instead of merge: Valenced storage merges saves into what's there, which brought removed tags back.
-	;(storage as any).set({ tags: next }, true)
+	;(storage as any).set({ ...((storage.cache as Data | undefined) ?? {}), tags: next }, true)
 	refreshChat(!!tag)
 }
 
@@ -78,7 +78,86 @@ function textColorFor(hex: string): string {
 	return 0.299 * r + 0.587 * g + 0.114 * b > 170 ? '#000000' : '#ffffff'
 }
 
-const stats = { rows: 0, tagged: 0, menu: '', errors: [] as string[], chat: 'waiting' }
+// ── Staff tags (Owner, Admin, Manager, Mod from real server permissions) ──
+const staffOn = () => (storage.cache as Data | undefined)?.staff === true
+// Permission bit positions. Built at runtime (no 1n literals) so the plugin loads even where BigInt syntax isn't supported.
+const BIT = { ADMINISTRATOR: 3, MANAGE_GUILD: 5, MANAGE_CHANNELS: 4, MANAGE_ROLES: 28, KICK_MEMBERS: 1, BAN_MEMBERS: 2, MANAGE_MESSAGES: 13, MODERATE_MEMBERS: 40 }
+const STAFF: Record<string, Tag> = {
+	owner: { text: 'Owner', color: '#f0b232' },
+	admin: { text: 'Admin', color: '#ed4245' },
+	manager: { text: 'Manager', color: '#f0883e' },
+	mod: { text: 'Mod', color: '#5865f2' },
+}
+let discord: { guilds?: any; channels?: any; perms?: any } | null = null
+function discordBits() {
+	if (discord) return discord
+	const find = (...props: string[]) => {
+		try {
+			const [m] = lookupModule((withProps as any)(...props)) as any
+			return m ?? null
+		} catch {
+			return null
+		}
+	}
+	discord = {
+		guilds: find('getGuild', 'getGuilds'),
+		channels: find('getChannel', 'getDMFromUserId'),
+		perms: find('canEveryoneRole'),
+	}
+	if (!discord.guilds || !discord.channels || !discord.perms) {
+		const d = discord
+		discord = null
+		stats.staff = `waiting (${[!d.guilds && 'servers', !d.channels && 'channels', !d.perms && 'permissions'].filter(Boolean).join(', ')})`
+		return d
+	}
+	stats.staff = 'ready'
+	return discord
+}
+const has = (perms: any, bit: number) => {
+	try {
+		const B: any = (globalThis as any).BigInt
+		if (B) {
+			const mask = B(1) << B(bit)
+			return (B(String(perms)) & mask) === mask
+		}
+		return bit < 31 && (Number(perms) & (1 << bit)) !== 0
+	} catch {
+		return false
+	}
+}
+const staffCache = new Map<string, Tag | null>()
+setInterval(() => staffCache.clear(), 60000)
+
+/** The staff tag for someone in the server a message was sent in, from their real permissions. */
+function staffTag(userId: string, channelId: string | undefined): Tag | null {
+	if (!channelId) return null
+	const d = discordBits()
+	const channel = d.channels?.getChannel?.(channelId)
+	const guildId = channel?.guild_id ?? channel?.guildId
+	if (!guildId) return null
+	const key = `${guildId}:${userId}`
+	if (staffCache.has(key)) return staffCache.get(key) ?? null
+	let tag: Tag | null = null
+	try {
+		const guild = d.guilds?.getGuild?.(guildId)
+		if (guild && (guild.ownerId ?? guild.owner_id) === userId) tag = STAFF.owner
+		else if (guild) {
+			const compute = d.perms?.computePermissions ?? d.perms?.default?.computePermissions
+			const perms = typeof compute === 'function' ? compute({ user: { id: userId }, context: guild }) : null
+			if (perms != null) {
+				if (has(perms, BIT.ADMINISTRATOR)) tag = STAFF.admin
+				else if (has(perms, BIT.MANAGE_GUILD) || has(perms, BIT.MANAGE_ROLES) || has(perms, BIT.MANAGE_CHANNELS)) tag = STAFF.manager
+				else if ([BIT.KICK_MEMBERS, BIT.BAN_MEMBERS, BIT.MODERATE_MEMBERS, BIT.MANAGE_MESSAGES].some(b => has(perms, b))) tag = STAFF.mod
+			}
+		}
+	} catch (e: any) {
+		stats.staff = `error: ${String(e?.message ?? e).slice(0, 60)}`
+	}
+	staffCache.set(key, tag)
+	return tag
+}
+
+const stats = { staff: 'off', rows: 0, tagged: 0, menu: '', errors: [] as string[], chat: 'waiting' }
 /** Runs one part of the plugin; if it fails, the rest still starts and the error shows in settings. */
 function safely(label: string, fn: () => void) {
 	try {
@@ -105,14 +184,23 @@ function hookRowManager(RowManager: any) {
 	if (!proto || typeof proto.generate !== 'function' || hookedProtos.has(proto)) return
 	hookedProtos.add(proto)
 	stats.chat = 'hooked'
+	let input: any = null
+	cleanups.push(
+		before(proto, 'generate', (args: any) => {
+			input = args?.[0]
+			return args
+		}),
+	)
 	cleanups.push(
 		after(proto, 'generate', function (this: any, result: any) {
 			try {
 				const m = result?.message
 				if (!m || typeof m !== 'object') return result
 				stats.rows++
-				const authorId = m.authorId ?? m.author?.id
-				const tag = authorId ? tags()[authorId] : undefined
+				const authorId = m.authorId ?? m.author?.id ?? input?.message?.author?.id
+				// Your own tag comes first; otherwise a staff tag if that's turned on.
+				let tag: Tag | null | undefined = authorId ? tags()[authorId] : undefined
+				if (!tag && authorId && staffOn()) tag = staffTag(authorId, input?.message?.channel_id ?? m.channelId ?? m.channel_id)
 				if (!tag) {
 					// A removed tag: Discord can hand back the same message data, so take ours off it.
 					if (m.__userTag) {
@@ -302,6 +390,20 @@ function Settings() {
 			h(D.Text, { variant: 'text-md/normal' }, 'Hold any message and tap “Tag this person”. Their tag shows next to their name in chat, and only you can see it.'),
 			h(
 				D.TableRowGroup,
+				{ title: 'Staff tags' },
+				h(D.TableSwitchRow, {
+					label: 'Show staff tags',
+					subLabel: 'Owner, Admin, Manager or Mod next to server staff, from their real permissions. Your own tags still come first.',
+					value: saved?.staff === true,
+					onValueChange: (v: boolean) => {
+						;(storage as any).set({ ...((storage.cache as Data | undefined) ?? {}), staff: v }, true)
+						staffCache.clear()
+						toast(v ? 'Staff tags on. Reopen the chat to see them.' : 'Staff tags off. Reopen the chat to clear them.')
+					},
+				}),
+			),
+			h(
+				D.TableRowGroup,
 				{ title: list.length ? `Tagged (${list.length})` : 'Tagged' },
 				...(list.length
 					? list.map(([uid, t]) =>
@@ -337,7 +439,7 @@ function Settings() {
 			h(
 				D.Text,
 				{ variant: 'text-xs/normal', color: 'text-muted' },
-				`Chat: ${stats.chat} · rows seen: ${stats.rows} · tags shown: ${stats.tagged}${stats.menu ? ` · ${stats.menu}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
+				`Chat: ${stats.chat} · staff tags: ${saved?.staff ? stats.staff : 'off'} · rows seen: ${stats.rows} · tags shown: ${stats.tagged}${stats.menu ? ` · ${stats.menu}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
 			),
 		),
 	)

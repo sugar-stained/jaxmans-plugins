@@ -44,7 +44,7 @@
     {
       "title": "User Tags",
       "status": "doing",
-      "note": "Your own tags next to people's names in chat, like StaffTags but custom."
+      "note": "Your own tags next to people's names in chat, plus optional staff tags (Owner, Admin, Manager, Mod)."
     },
     {
       "title": "Better Search",
