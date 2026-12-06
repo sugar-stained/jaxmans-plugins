@@ -30,7 +30,8 @@ const saveTag = (userId: string, tag: Tag | null) => {
 	const next: Record<string, Tag> = {}
 	for (const [k, v] of Object.entries(tags())) if (k !== userId) next[k] = v
 	if (tag) next[userId] = tag
-	storage.set({ tags: next })
+	// Replace instead of merge: Valenced storage merges saves into what's there, which brought removed tags back.
+	;(storage as any).set({ tags: next }, true)
 	refreshChat(!!tag)
 }
 
