@@ -37,34 +37,34 @@
       "note": "Search the Discord Shop instead of scrolling."
     },
     {
-      "title": "Sound like a clip",
-      "status": "planned",
-      "note": "AI voice from a recording (with permission)."
-    },
-    {
       "title": "Activity Players",
-      "status": "doing",
+      "status": "done",
       "note": "Hold a channel with an activity running to see who's playing."
     },
     {
       "title": "User Tags",
-      "status": "doing",
+      "status": "done",
       "note": "Your own tags next to people's names in chat, plus optional staff tags (Owner, Admin, Manager, Mod)."
     },
     {
-      "title": "Better Search",
-      "status": "doing",
-      "note": "Leave images, links, files or spoilers out of message search."
-    },
-    {
       "title": "Smooth Stickers",
-      "status": "doing",
+      "status": "done",
       "note": "Stops the sticker picker lagging. Animated stickers load lighter, or switch them off."
     },
     {
       "title": "Bad mic voice",
       "status": "done",
       "note": "Blown-out \"funny mic\" with a bit of walkie-talkie."
+    },
+    {
+      "title": "Sound like a clip",
+      "status": "planned",
+      "note": "AI voice from a recording (with permission)."
+    },
+    {
+      "title": "Better Search",
+      "status": "doing",
+      "note": "Leave images, links, files or spoilers out of message search."
     },
     {
       "title": "Theme Maker",
@@ -77,9 +77,9 @@
       "note": "Swap more of Discord's icons for your own images."
     },
     {
-      "title": "Full Images (uncropped previews)",
+      "title": "Full Images",
       "status": "blocked",
-      "note": "Discord crops image previews in its built-in app code, which plugins can't reach. A custom image mosaic layout is blocked for the same reason."
+      "note": "Discord crops image previews in its built-in app code, which plugins can't reach."
     }
   ]
 }
