@@ -23,7 +23,7 @@ const h = React.createElement as any
 const D: any = Design
 
 type Tag = { text: string; color: string; name?: string }
-type Data = { tags: Record<string, Tag>; staff?: boolean }
+type Data = { tags: Record<string, Tag>; staff?: boolean; roleColor?: boolean }
 const storage = getJsonStorage<Data>(pluginStoragePathFor(ID, 'tags.json'), { default: { tags: {} } })
 const tags = (): Record<string, Tag> => (storage.cache as Data | undefined)?.tags ?? {}
 const saveTag = (userId: string, tag: Tag | null) => {
@@ -80,6 +80,8 @@ function textColorFor(hex: string): string {
 
 // ── Staff tags (Owner, Admin, Manager, Mod from real server permissions) ──
 const staffOn = () => (storage.cache as Data | undefined)?.staff === true
+/** Staff tags take the person's role color (the color of their name) unless that's turned off. */
+const roleColorOn = () => (storage.cache as Data | undefined)?.roleColor !== false
 // Permission bit positions. Built at runtime (no 1n literals) so the plugin loads even where BigInt syntax isn't supported.
 const BIT = { ADMINISTRATOR: 3, MANAGE_GUILD: 5, MANAGE_CHANNELS: 4, MANAGE_ROLES: 28, KICK_MEMBERS: 1, BAN_MEMBERS: 2, MANAGE_MESSAGES: 13, MODERATE_MEMBERS: 40 }
 const STAFF: Record<string, Tag> = {
@@ -88,7 +90,7 @@ const STAFF: Record<string, Tag> = {
 	manager: { text: 'Manager', color: '#f0883e' },
 	mod: { text: 'Mod', color: '#5865f2' },
 }
-let discord: { guilds?: any; channels?: any; perms?: any } | null = null
+let discord: { guilds?: any; channels?: any; perms?: any; members?: any } | null = null
 function discordBits() {
 	if (discord) return discord
 	const find = (...props: string[]) => {
@@ -103,6 +105,7 @@ function discordBits() {
 		guilds: find('getGuild', 'getGuilds'),
 		channels: find('getChannel', 'getDMFromUserId'),
 		perms: find('canEveryoneRole'),
+		members: find('getMember', 'getMemberIds'),
 	}
 	if (!discord.guilds || !discord.channels || !discord.perms) {
 		const d = discord
@@ -152,6 +155,14 @@ function staffTag(userId: string, channelId: string | undefined): Tag | null {
 		}
 	} catch (e: any) {
 		stats.staff = `error: ${String(e?.message ?? e).slice(0, 60)}`
+	}
+	// Same color as their name: Discord's member info carries their top colored role's color.
+	if (tag && roleColorOn()) {
+		try {
+			const member = d.members?.getMember?.(guildId, userId)
+			const c = member?.colorString ?? (typeof member?.color === 'number' && member.color ? `#${member.color.toString(16).padStart(6, '0')}` : null)
+			if (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)) tag = { ...tag, color: c.toLowerCase() }
+		} catch {}
 	}
 	staffCache.set(key, tag)
 	return tag
@@ -399,6 +410,17 @@ function Settings() {
 						;(storage as any).set({ ...((storage.cache as Data | undefined) ?? {}), staff: v }, true)
 						staffCache.clear()
 						toast(v ? 'Staff tags on. Reopen the chat to see them.' : 'Staff tags off. Reopen the chat to clear them.')
+					},
+				}),
+				h(D.TableSwitchRow, {
+					label: 'Use their role color',
+					subLabel: 'The tag matches the color of their name. Off: Owner gold, Admin red, Manager orange, Mod blue.',
+					value: saved?.roleColor !== false,
+					disabled: saved?.staff !== true,
+					onValueChange: (v: boolean) => {
+						;(storage as any).set({ ...((storage.cache as Data | undefined) ?? {}), roleColor: v }, true)
+						staffCache.clear()
+						toast('Saved. Reopen the chat to see it.')
 					},
 				}),
 			),
