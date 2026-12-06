@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "jaxman.cleanlinks",
+	"name": "Clean Links",
+	"description": "Removes tracking junk from links you send, like ?si= and utm_, so they’re shorter and don’t track your friends.",
+	"author": "jaxman1306 (https://github.com/sugar-stained)",
+	"version": "0.1.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

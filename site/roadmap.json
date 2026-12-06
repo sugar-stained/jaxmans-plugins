@@ -57,6 +57,36 @@
       "note": "Blown-out \"funny mic\" with a bit of walkie-talkie."
     },
     {
+      "title": "Clean Links",
+      "status": "doing",
+      "note": "Removes tracking junk from links you send."
+    },
+    {
+      "title": "Link Check",
+      "status": "doing",
+      "note": "Warns before opening links that look like scams."
+    },
+    {
+      "title": "Clean Chat",
+      "status": "doing",
+      "note": "Hides join, boost and other system messages."
+    },
+    {
+      "title": "Quiet Hours",
+      "status": "doing",
+      "note": "Do Not Disturb at the times you pick."
+    },
+    {
+      "title": "Hide Words",
+      "status": "doing",
+      "note": "Hides messages with words you choose behind a spoiler."
+    },
+    {
+      "title": "Exact Time",
+      "status": "doing",
+      "note": "Full date and time on messages."
+    },
+    {
       "title": "Sound like a clip",
       "status": "planned",
       "note": "AI voice from a recording (with permission)."

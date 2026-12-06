@@ -55,5 +55,29 @@ Like StaffTags, but you choose the tag. Hold a message and tap “Tag this perso
 
 See who's in an activity (like Wordle) from the channel list. Hold the channel and tap “See who's playing”, or tap the activity icon next to it, and a Discord sheet lists everyone playing.
 
+## Clean Links
+
+Removes tracking junk from links you send, like `?si=` and `utm_` on YouTube, Spotify, TikTok, Instagram, X, Reddit and Amazon. The link still goes to the same place.
+
+## Link Check
+
+Warns you before opening a link that looks like a scam: fake Nitro or Steam gifts, lookalike sites like dlscord or steamcommunlty, and disguised addresses. You can still open it if you want.
+
+## Clean Chat
+
+Hides join, boost, pin and other system messages in chat. Pick which ones in the settings.
+
+## Quiet Hours
+
+Turns on Do Not Disturb at the times you pick, and puts your status back after.
+
+## Hide Words
+
+Messages with words you choose get hidden behind a spoiler, so you only see them if you tap. Your own messages are never hidden.
+
+## Exact Time
+
+Shows the full date and time on messages instead of Today or Yesterday, with 24-hour and seconds options.
+
 ## License
 GPL-3.0

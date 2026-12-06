@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "jaxman.exacttime",
+	"name": "Exact Time",
+	"description": "Shows the full date and time on messages instead of Today or Yesterday.",
+	"author": "jaxman1306 (https://github.com/sugar-stained)",
+	"version": "0.1.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}
