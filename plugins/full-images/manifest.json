@@ -1,0 +1,15 @@
+{
+	"format": 1,
+	"id": "jaxman.fullimages",
+	"name": "Full Images",
+	"description": "Shows wide and tall images in chat in their real shape instead of zoomed in and cropped, like desktop.",
+	"author": "jaxman1306 (https://github.com/sugar-stained)",
+	"version": "0.1.0",
+	"dependencies": {
+		"valenced.api": { "version": ">=1 <2" },
+		"discord": { "version": "*" }
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

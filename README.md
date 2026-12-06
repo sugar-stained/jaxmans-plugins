@@ -51,5 +51,13 @@ More filters for message search. Type `-has:image` (or video, link, file, embed,
 
 Like StaffTags, but you choose the tag. Hold a message and tap “Tag this person” to give its author your own tag and pick any color with Discord's own sliders (color, strength, brightness) or a hex code. It shows next to their name in chat, and only you can see it. Everyone you've tagged is listed in the plugin settings. You can also turn on staff tags there, which show Owner, Admin, Manager or Mod next to server staff based on their real permissions, in the same color as their name.
 
+## Activity Players
+
+See who's in an activity (like Wordle) from the channel list. Tap or hold the activity icon next to a channel and a Discord sheet lists everyone playing.
+
+## Full Images
+
+Wide and tall images in chat show in their real shape instead of zoomed in and cropped, like on desktop.
+
 ## License
 GPL-3.0

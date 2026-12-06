@@ -1,0 +1,15 @@
+{
+	"format": 1,
+	"id": "jaxman.activityplayers",
+	"name": "Activity Players",
+	"description": "Hold an activity icon in the channel list (like Wordle) to see who's playing.",
+	"author": "jaxman1306 (https://github.com/sugar-stained)",
+	"version": "0.1.0",
+	"dependencies": {
+		"valenced.api": { "version": ">=1 <2" },
+		"discord": { "version": "*" }
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}

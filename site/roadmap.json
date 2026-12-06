@@ -42,6 +42,16 @@
       "note": "AI voice from a recording (with permission)."
     },
     {
+      "title": "Activity Players",
+      "status": "doing",
+      "note": "Tap an activity icon in the channel list to see who's playing."
+    },
+    {
+      "title": "Full Images",
+      "status": "doing",
+      "note": "Wide and tall images in their real shape instead of cropped."
+    },
+    {
       "title": "User Tags",
       "status": "doing",
       "note": "Your own tags next to people's names in chat, plus optional staff tags (Owner, Admin, Manager, Mod)."
