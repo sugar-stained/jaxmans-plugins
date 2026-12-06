@@ -41,5 +41,9 @@ Search the Discord Shop by name, category or type instead of scrolling. Tap a re
 
 Stops the sticker picker from lagging. With animated stickers on, they still move but load at a lighter size so scrolling stays smooth. Turn them off in the plugin settings and they sit still in the picker (hold one to see it move). Stickers in chat are never touched.
 
+## Better Search
+
+More filters for message search. Type `-has:image` (or video, link, file, embed, sticker, sound, poll) to leave those messages out, `-has:spoiler` to hide spoilers, or `has:spoiler` to only see them. You can also make any of these apply to every search in the plugin settings.
+
 ## License
 GPL-3.0
