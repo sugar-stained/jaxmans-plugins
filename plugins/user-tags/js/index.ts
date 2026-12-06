@@ -35,17 +35,46 @@ const saveTag = (userId: string, tag: Tag | null) => {
 	refreshChat(!!tag)
 }
 
-const COLORS: Array<[string, string]> = [
-	['Blurple', '#5865f2'],
-	['Red', '#ed4245'],
-	['Orange', '#f0883e'],
-	['Yellow', '#f0b232'],
-	['Green', '#23a55a'],
-	['Teal', '#1abc9c'],
-	['Pink', '#eb459e'],
-	['Purple', '#9b59b6'],
-	['Gray', '#80848e'],
-]
+const DEFAULT_COLOR = '#5865f2'
+/** Discord's picker hands colors back as numbers; tags store them as #rrggbb. */
+function toHex(c: any): string | null {
+	if (typeof c === 'number' && Number.isFinite(c)) return `#${(c >>> 0 & 0xffffff).toString(16).padStart(6, '0')}`
+	if (typeof c === 'string' && /^#?[0-9a-f]{6}$/i.test(c.trim())) return `#${c.trim().replace('#', '').toLowerCase()}`
+	if (c && typeof c === 'object') return toHex(c.hex ?? c.color ?? c.value)
+	return null
+}
+const toInt = (hex: string) => parseInt(hex.replace('#', ''), 16)
+
+/**
+ * Discord's own color picker (the color square, hue slider and hex box from role and profile
+ * colors). It's found when Discord has it loaded; the settings page says if it isn't yet.
+ */
+let pickerStatus = 'not looked for yet'
+function findColorPicker(): { open: (props: any) => void } | null {
+	const tryLookup = (name: string) => {
+		try {
+			const [ns] = lookupModule(withDefaultExport(withName(name))) as any
+			if (ns?.default) return ns.default
+			const [direct] = lookupModule(withName(name)) as any
+			return direct ?? null
+		} catch {
+			return null
+		}
+	}
+	const show = tryLookup('showCustomColorPickerActionSheet')
+	if (typeof show === 'function') {
+		pickerStatus = 'Discord color picker ✓'
+		return { open: props => show(props) }
+	}
+	const Sheet = tryLookup('CustomColorPickerActionSheet')
+	if (Sheet) {
+		pickerStatus = 'Discord color picker sheet ✓'
+		return { open: props => (ActionSheetActionCreators as any).openLazy(Promise.resolve({ default: Sheet }), 'usertags-color', props, 'stack') }
+	}
+	pickerStatus = 'Discord hasn’t loaded its color picker yet'
+	return null
+}
+
 /** White or black text, whichever reads better on the tag color. */
 function textColorFor(hex: string): string {
 	const n = parseInt(hex.replace('#', ''), 16)
@@ -120,16 +149,70 @@ function refreshChat(added: boolean) {
 }
 
 // ── Editing a tag ──────────────────────────────────────────────────────
+/** What you're typing stays put while the color picker is open. */
+const drafts: Record<string, { text: string; color: string }> = {}
+
 function TagAlert({ userId, name }: { userId: string; name: string }) {
 	const existing = tags()[userId]
-	const [text, setText] = React.useState(existing?.text ?? '')
-	const [color, setColor] = React.useState(existing?.color ?? COLORS[0][1])
-	const close = () => AlertActionCreators.dismissAlert('usertags-edit')
+	const draft = drafts[userId]
+	const [text, setText] = React.useState(draft?.text ?? existing?.text ?? '')
+	const [color, setColor] = React.useState(draft?.color ?? existing?.color ?? DEFAULT_COLOR)
+	const [hexInput, setHexInput] = React.useState('')
+	const [noPicker, setNoPicker] = React.useState(false)
+	const close = () => {
+		delete drafts[userId]
+		AlertActionCreators.dismissAlert('usertags-edit')
+	}
 	const save = () => {
 		const t = text.trim()
 		if (!t) return
 		saveTag(userId, { text: t.slice(0, 24), color, name })
 		close()
+	}
+	const pickColor = () => {
+		const picker = findColorPicker()
+		if (!picker) {
+			setNoPicker(true)
+			return
+		}
+		drafts[userId] = { text, color }
+		AlertActionCreators.dismissAlert('usertags-edit')
+		const done = (c: any) => {
+			const hex = toHex(c)
+			if (hex) drafts[userId] = { text: drafts[userId]?.text ?? text, color: hex }
+			try {
+				;(ActionSheetActionCreators as any).hideActionSheet()
+			} catch {}
+			setTimeout(() => AlertActionCreators.openAlert('usertags-edit', h(TagAlert, { userId, name })), 300)
+		}
+		let finished = false
+		const once = (c: any) => {
+			if (finished) return
+			finished = true
+			done(c)
+		}
+		// Discord's picker has used different option names over time, so all of them are given.
+		const n = toInt(color)
+		setTimeout(
+			() =>
+				safely('color picker', () =>
+					picker.open({
+						color: n,
+						initialColor: n,
+						defaultColor: n,
+						selectedColor: n,
+						value: n,
+						title: 'Tag color',
+						onSelect: once,
+						onSelectColor: once,
+						onSave: once,
+						onConfirm: once,
+						onClose: () => once(null),
+						onDismiss: () => once(null),
+					}),
+				),
+			250,
+		)
 	}
 	return h(D.AlertModal, {
 		title: existing ? `Edit ${name}’s tag` : `Tag ${name}`,
@@ -142,21 +225,29 @@ function TagAlert({ userId, name }: { userId: string; name: string }) {
 				value: text,
 				maxLength: 24,
 				onChange: (t: string) => setText(t),
-				autoFocus: false,
 			}),
 			h(
 				ReactNative.View,
-				{ style: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } },
-				...COLORS.map(([label, hex]) =>
-					h(D.Button, {
-						key: hex,
-						text: color === hex ? `✓ ${label}` : label,
-						size: 'sm',
-						variant: color === hex ? 'primary' : 'secondary',
-						onPress: () => setColor(hex),
-					}),
+				{ style: { flexDirection: 'row', alignItems: 'center', gap: 12 } },
+				// Preview of the tag in its color.
+				h(
+					ReactNative.View,
+					{ style: { backgroundColor: color, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 } },
+					h(D.Text, { variant: 'text-xs/bold', style: { color: textColorFor(color) } }, (text.trim() || 'TAG').slice(0, 24)),
 				),
+				h(D.Button, { text: 'Choose color', size: 'sm', variant: 'secondary', onPress: pickColor }),
 			),
+			noPicker
+				? h(D.TextInput, {
+						placeholder: 'Discord’s color picker isn’t loaded. Type a hex color, like #ff0033',
+						value: hexInput,
+						onChange: (t: string) => {
+							setHexInput(t)
+							const hx = toHex(t)
+							if (hx) setColor(hx)
+						},
+					})
+				: null,
 		),
 		actions: h(
 			D.Stack,
@@ -272,7 +363,7 @@ function Settings() {
 			h(
 				D.Text,
 				{ variant: 'text-xs/normal', color: 'text-muted' },
-				`Chat: ${stats.chat} · rows seen: ${stats.rows} · tags shown: ${stats.tagged}${stats.menu ? ` · ${stats.menu}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
+				`Color picker: ${pickerStatus} · Chat: ${stats.chat} · rows seen: ${stats.rows} · tags shown: ${stats.tagged}${stats.menu ? ` · ${stats.menu}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
 			),
 		),
 	)
