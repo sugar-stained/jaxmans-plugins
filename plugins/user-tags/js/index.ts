@@ -27,11 +27,11 @@ type Data = { tags: Record<string, Tag> }
 const storage = getJsonStorage<Data>(pluginStoragePathFor(ID, 'tags.json'), { default: { tags: {} } })
 const tags = (): Record<string, Tag> => (storage.cache as Data | undefined)?.tags ?? {}
 const saveTag = (userId: string, tag: Tag | null) => {
-	const next = { ...tags() }
+	const next: Record<string, Tag> = {}
+	for (const [k, v] of Object.entries(tags())) if (k !== userId) next[k] = v
 	if (tag) next[userId] = tag
-	else delete next[userId]
 	storage.set({ tags: next })
-	refreshChat()
+	refreshChat(!!tag)
 }
 
 const COLORS: Array<[string, string]> = [
@@ -89,8 +89,18 @@ function hookRowManager(RowManager: any) {
 				stats.rows++
 				const authorId = m.authorId ?? m.author?.id
 				const tag = authorId ? tags()[authorId] : undefined
+				if (!tag) {
+					// A removed tag: Discord can hand back the same message data, so take ours off it.
+					if (m.__userTag) {
+						delete m.tagText
+						delete m.tagBackgroundColor
+						delete m.tagTextColor
+						delete m.__userTag
+					}
+					return result
+				}
 				// Keep Discord's own tags (BOT, APP, OP) where they are.
-				if (!tag || (m.tagText && !m.__userTag)) return result
+				if (m.tagText && !m.__userTag) return result
 				const RN: any = ReactNative
 				m.tagText = tag.text
 				m.tagBackgroundColor = RN.processColor(tag.color)
@@ -104,8 +114,8 @@ function hookRowManager(RowManager: any) {
 }
 
 /** Messages already on screen get their tag the next time Discord redraws them. */
-function refreshChat() {
-	toast('Saved. Tags show on new and reloaded messages.')
+function refreshChat(added: boolean) {
+	toast(added ? 'Tag saved. Reopen the chat to see it on older messages.' : 'Tag removed. Reopen the chat to clear it from older messages.')
 }
 
 // ── Editing a tag ──────────────────────────────────────────────────────
@@ -234,7 +244,7 @@ function Settings() {
 								label: t.text,
 								subLabel: `${t.name ?? 'Unknown'} · ${uid}`,
 								onPress: () => AlertActionCreators.openAlert('usertags-edit', h(TagAlert, { userId: uid, name: t.name ?? 'this person' })),
-								arrow: true,
+								trailing: h(D.Button, { text: 'Remove', size: 'sm', variant: 'destructive', onPress: () => saveTag(uid, null) }),
 							}),
 						)
 					: [h(D.TableRow, { key: 'none', label: 'No one tagged yet' })]),
