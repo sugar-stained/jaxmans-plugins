@@ -123,10 +123,49 @@ function Settings() {
 	)
 }
 
+/**
+ * The message as it leaves your phone: Discord sends new and edited messages to
+ * /channels/<id>/messages. Cleaning the content there works whichever button or menu sent it.
+ */
+function hookRequests() {
+	const XHR: any = (globalThis as any).XMLHttpRequest
+	if (!XHR?.prototype?.open || !XHR?.prototype?.send) return
+	const open = XHR.prototype.open
+	const send = XHR.prototype.send
+	XHR.prototype.open = function (this: any, method: string, url: any, ...rest: any[]) {
+		try {
+			this.__clMessage = /^(POST|PATCH)$/i.test(method) && typeof url === 'string' && /\/channels\/\d+\/messages(\/\d+)?(\?|$)/.test(url)
+		} catch {}
+		return open.call(this, method, url, ...rest)
+	}
+	XHR.prototype.send = function (this: any, body: any) {
+		try {
+			if (this.__clMessage && data().on && typeof body === 'string' && body.includes('"content"')) {
+				const json = JSON.parse(body)
+				if (json && typeof json.content === 'string') {
+					const cleaned = cleanText(json.content)
+					if (cleaned !== json.content) {
+						json.content = cleaned
+						body = JSON.stringify(json)
+						const d = data()
+						storage.set({ ...d, cleaned: d.cleaned + 1 })
+					}
+				}
+			}
+		} catch {}
+		return send.call(this, body)
+	}
+	cleanups.push(() => {
+		XHR.prototype.open = open
+		XHR.prototype.send = send
+	})
+}
+
 export default plugin({
 	SettingsComponent: Settings,
 	start() {
 		storage.get().catch(() => {})
+		hookRequests()
 		try {
 			const [m] = ((lookupModule(withProps('sendMessage', 'editMessage') as any) as any) ?? []) as any
 			if (m) hookSend(m)
