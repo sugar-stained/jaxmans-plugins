@@ -12,7 +12,7 @@ import { ActionSheetActionCreators, AlertActionCreators, ToastActionCreators } f
 import { Design } from '@valenced/discord/design'
 import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { getJsonStorage, pluginStoragePathFor } from '@valenced/json-storage'
-import { waitForModules } from '@valenced/modules/finders'
+import { lookupModule, waitForModules } from '@valenced/modules/finders'
 import { withDefaultExport, withName } from '@valenced/modules/finders/filters'
 import { after, before } from '@valenced/patcher'
 import { React, ReactNative } from '@valenced/react'
@@ -54,7 +54,15 @@ function textColorFor(hex: string): string {
 	return 0.299 * r + 0.587 * g + 0.114 * b > 170 ? '#000000' : '#ffffff'
 }
 
-const stats = { rows: 0, tagged: 0, menu: '' }
+const stats = { rows: 0, tagged: 0, menu: '', errors: [] as string[], chat: 'waiting' }
+/** Runs one part of the plugin; if it fails, the rest still starts and the error shows in settings. */
+function safely(label: string, fn: () => void) {
+	try {
+		fn()
+	} catch (e: any) {
+		stats.errors.push(`${label}: ${String(e?.message ?? e).slice(0, 120)}`)
+	}
+}
 const cleanups: Array<() => unknown> = []
 
 function toast(text: string) {
@@ -72,6 +80,7 @@ function hookRowManager(RowManager: any) {
 	const proto = RowManager?.prototype
 	if (!proto || typeof proto.generate !== 'function' || hookedProtos.has(proto)) return
 	hookedProtos.add(proto)
+	stats.chat = 'hooked'
 	cleanups.push(
 		after(proto, 'generate', function (this: any, result: any) {
 			try {
@@ -252,7 +261,7 @@ function Settings() {
 			h(
 				D.Text,
 				{ variant: 'text-xs/normal', color: 'text-muted' },
-				`Chat rows seen: ${stats.rows} · tags shown: ${stats.tagged}${stats.menu ? ` · ${stats.menu}` : ''}`,
+				`Chat: ${stats.chat} · rows seen: ${stats.rows} · tags shown: ${stats.tagged}${stats.menu ? ` · ${stats.menu}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
 			),
 		),
 	)
@@ -261,29 +270,51 @@ function Settings() {
 export default plugin({
 	SettingsComponent: Settings,
 	start() {
-		storage.get().catch(() => {})
+		safely('storage', () => {
+			storage.get().catch(() => {})
+		})
 		// Discord's row builder is a class called RowManager, exported either directly or as default.
-		cleanups.push(waitForModules(withName('RowManager'), (exports: any) => hookRowManager(exports)) as unknown as () => unknown)
-		cleanups.push(waitForModules(withDefaultExport(withName('RowManager')), (exports: any) => hookRowManager(exports?.default)) as unknown as () => unknown)
-		cleanups.push(
-			getModuleWithImportedPath(SHEET_PATH, (exports: any) => {
-				let current: any = null
-				const patch = (target: any, key: string) =>
-					cleanups.push(
-						before(target, key, (args: any) => {
-							current = args?.[0]?.message ?? null
-							return args
-						}),
-						after(target, key, (result: any) => {
-							if (current) stats.menu = addRow(result, current) ? 'menu ✓' : 'menu not found'
-							return result
-						}),
-					)
-				const exp = exports?.default
-				if (typeof exp === 'function') patch(exports, 'default')
-				else if (exp && typeof exp.type === 'function') patch(exp, 'type')
-			}) as unknown as () => unknown,
-		)
+		// It's usually loaded already (chat is open at start), so look for it first, then wait for it.
+		safely('chat lookup', () => {
+			const [direct] = lookupModule(withName('RowManager')) as any
+			if (direct) hookRowManager(direct)
+			const [ns] = lookupModule(withDefaultExport(withName('RowManager'))) as any
+			if (ns?.default) hookRowManager(ns.default)
+		})
+		safely('chat', () => {
+			cleanups.push(waitForModules(withName('RowManager'), (exports: any) => safely('chat hook', () => hookRowManager(exports))) as unknown as () => unknown)
+		})
+		safely('chat (default)', () => {
+			cleanups.push(
+				waitForModules(withDefaultExport(withName('RowManager')), (exports: any) => safely('chat hook', () => hookRowManager(exports?.default))) as unknown as () => unknown,
+			)
+		})
+		safely('menu', () => {
+			cleanups.push(
+				getModuleWithImportedPath(SHEET_PATH, (exports: any) =>
+					safely('menu hook', () => {
+						let current: any = null
+						const patch = (target: any, key: string) =>
+							cleanups.push(
+								before(target, key, (args: any) => {
+									current = args?.[0]?.message ?? null
+									return args
+								}),
+								after(target, key, (result: any) => {
+									if (current)
+										safely('menu row', () => {
+											stats.menu = addRow(result, current) ? 'menu ✓' : 'menu not found'
+										})
+									return result
+								}),
+							)
+						const exp = exports?.default
+						if (typeof exp === 'function') patch(exports, 'default')
+						else if (exp && typeof exp.type === 'function') patch(exp, 'type')
+					}),
+				) as unknown as () => unknown,
+			)
+		})
 	},
 	stop() {
 		for (const c of cleanups.splice(0)) {
