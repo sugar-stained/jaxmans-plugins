@@ -961,21 +961,44 @@ function forceOn(el: any, depth = 0): any {
 	return Object.keys(extra).length ? React.cloneElement(el as any, extra) : el
 }
 
+/** Finds the Soundboard icon inside the button and swaps in the voice icon, wherever it sits. */
+const ICON_COLOR = '#ffffff' // same as the other call buttons (the switched-off Soundboard icon is faded)
+const isIconEl = (el: any) => {
+	if (!React.isValidElement(el)) return false
+	const t: any = (el as any).type
+	const name = typeof t === 'string' ? '' : (t?.displayName ?? t?.name ?? t?.type?.displayName ?? t?.type?.name ?? '')
+	const p: any = el.props ?? {}
+	return /Icon$/.test(name) || (('color' in p || 'size' in p) && !('children' in p) && !('onPress' in p))
+}
+function swapIcon(el: any, depth = 0): [any, boolean] {
+	if (!React.isValidElement(el) || depth > 5) return [el, false]
+	if (isIconEl(el)) {
+		const p: any = el.props ?? {}
+		return [h(SpeakerIcon, { color: ICON_COLOR, size: p.size, width: p.width, height: p.height, style: p.style }), true]
+	}
+	const kids = (el.props as any)?.children
+	if (kids === undefined || kids === null || typeof kids === 'string') return [el, false]
+	const arr = React.Children.toArray(kids)
+	for (let i = arr.length - 1; i >= 0; i--) {
+		const [nk, done] = swapIcon(arr[i], depth + 1)
+		if (done) {
+			const out = [...arr]
+			out[i] = nk
+			return [React.cloneElement(el as any, {}, ...out), true]
+		}
+	}
+	return [el, false]
+}
+
 function restyle(result: any) {
 	if (!React.isValidElement(result)) return result
 	result = forceOn(result)
-	const kids = React.Children.toArray((result.props as any).children)
-	const newKids = kids.map((kid: any, i) => {
-		if (i !== kids.length - 1 || !React.isValidElement(kid)) return kid
-		const iconEl: any = React.Children.toArray((kid.props as any).children)[0]
-		const color = iconEl?.props?.color ?? '#dcdcdf' // same color as the other call bar icons
-		return React.cloneElement(kid as any, {}, h(SpeakerIcon, { color }))
-	})
-	return React.cloneElement(
-		result as any,
-		{ onPress: openMain, disabled: false, accessibilityLabel: 'Voice changer', accessibilityHint: 'Opens voices and effects' },
-		...newKids,
-	)
+	let [swapped, done] = swapIcon(result)
+	if (!done) {
+		// No icon found: put the voice icon in as the button's content.
+		swapped = React.cloneElement(result as any, {}, h(SpeakerIcon, { color: ICON_COLOR }))
+	}
+	return React.cloneElement(swapped as any, { onPress: openMain, disabled: false, accessibilityLabel: 'Voice changer', accessibilityHint: 'Opens voices and effects' })
 }
 
 /** Settings page: a way in that never depends on the call bar. */
