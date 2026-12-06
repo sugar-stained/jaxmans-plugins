@@ -12,6 +12,7 @@
 
 import { Design } from '@valenced/discord/design'
 import { onAnyFluxEventDispatched } from '@valenced/discord/flux'
+import { getModuleWithImportedPath } from '@valenced/discord/utils/modules/finders'
 import { getJsonStorage, pluginStoragePathFor } from '@valenced/json-storage'
 import { React, ReactNative } from '@valenced/react'
 
@@ -29,11 +30,17 @@ const TYPES = [
 	['sound', 'Voice messages and audio'],
 	['poll', 'Polls'],
 ] as const
-type Data = { exclude: string[]; hideSpoilers: boolean }
+type Spoilers = 'show' | 'hide' | 'only'
+type Data = { exclude: string[]; hideSpoilers: boolean; spoilers?: Spoilers }
 const storage = getJsonStorage<Data>(pluginStoragePathFor(ID, 'settings.json'), { default: { exclude: [], hideSpoilers: false } })
 const data = (): Data => ({ exclude: [], hideSpoilers: false, ...((storage.cache as Data | undefined) ?? {}) })
+const spoilerSetting = (d: Data): Spoilers => d.spoilers ?? (d.hideSpoilers ? 'hide' : 'show')
+const setSpoilers = (v: Spoilers) => {
+	const d = data()
+	storage.set({ ...d, spoilers: v, hideSpoilers: v === 'hide' })
+}
 
-const stats = { searches: 0, hidden: 0 }
+const stats = { searches: 0, hidden: 0, menu: 0 }
 /** How the latest search wants spoilers handled: hide them, keep only them, or leave them. */
 let spoilerMode: 'hide' | 'only' | null = null
 
@@ -56,7 +63,8 @@ function rewriteSearchUrl(url: string): string {
 	const has = new Set(params.filter(([k]) => k === 'has').map(([, v]) => dec(v)))
 	const s = data()
 	for (const t of s.exclude) if (!has.has(t)) has.add(`-${t}`)
-	spoilerMode = s.hideSpoilers ? 'hide' : null
+	const sp = spoilerSetting(s)
+	spoilerMode = sp === 'show' ? null : sp
 
 	const out: string[][] = []
 	for (const [k, v] of params) {
@@ -145,6 +153,54 @@ function hookRequests() {
 	})
 }
 
+/** Two Discord switches: hide spoilers, or only show spoilers (never both). */
+function spoilerRows(cur: Spoilers) {
+	return [
+		h(D.TableSwitchRow, {
+			key: 'hide',
+			label: 'Hide spoilers',
+			subLabel: 'Leaves out messages with spoiler text or spoiler images and videos.',
+			value: cur === 'hide',
+			onValueChange: (v: boolean) => setSpoilers(v ? 'hide' : 'show'),
+		}),
+		h(D.TableSwitchRow, {
+			key: 'only',
+			label: 'Only show spoilers',
+			subLabel: 'Shows just the messages that have spoilers.',
+			value: cur === 'only',
+			onValueChange: (v: boolean) => setSpoilers(v ? 'only' : 'show'),
+		}),
+	]
+}
+
+/** The Spoilers filter shown in Discord's search, under its own filters. */
+function SearchSpoilerFilter() {
+	const saved = (storage.use() as Data | undefined) ?? data()
+	stats.menu++
+	return h(
+		ReactNative.View,
+		{ style: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 } },
+		h(D.TableRowGroup, { title: 'Spoilers' }, ...spoilerRows(spoilerSetting({ exclude: [], hideSpoilers: false, ...saved }))),
+	)
+}
+
+function hookFilterMenu(exports: any) {
+	const d = exports?.default
+	const t: [any, string] | null = typeof d === 'function' ? [exports, 'default'] : d && typeof d.type === 'function' ? [d, 'type'] : null
+	if (!t) return
+	const orig = t[0][t[1]]
+	const wrapped = function (this: any, ...a: any[]) {
+		const out = orig.apply(this, a)
+		if (out == null) return out
+		return h(React.Fragment, null, out, h(SearchSpoilerFilter, { key: 'bs-spoilers' }))
+	}
+	Object.assign(wrapped, orig)
+	t[0][t[1]] = wrapped
+	cleanups.push(() => {
+		if (t[0][t[1]] === wrapped) t[0][t[1]] = orig
+	})
+}
+
 function Settings() {
 	const saved = (storage.use() as Data | undefined) ?? data()
 	const s = { exclude: [], hideSpoilers: false, ...saved } as Data
@@ -170,12 +226,7 @@ function Settings() {
 			h(
 				D.TableRowGroup,
 				{ title: 'Spoilers' },
-				h(D.TableSwitchRow, {
-					label: 'Hide spoilers in search',
-					subLabel: 'Leaves out messages with spoiler text or spoiler images and videos.',
-					value: s.hideSpoilers,
-					onValueChange: (v: boolean) => storage.set({ ...s, hideSpoilers: v }),
-				}),
+				...spoilerRows(spoilerSetting(s)),
 			),
 			h(
 				D.TableRowGroup,
@@ -186,7 +237,7 @@ function Settings() {
 			h(
 				D.Text,
 				{ variant: 'text-xs/normal', color: 'text-muted' },
-				stats.searches ? `Searches changed: ${stats.searches} · spoiler results hidden: ${stats.hidden}` : 'Search something, then come back here to check it’s working.',
+				stats.searches || stats.menu ? `Searches changed: ${stats.searches} · spoiler results hidden: ${stats.hidden} · spoiler filter shown in search: ${stats.menu ? 'yes' : 'no'}` : 'Search something, then come back here to check it’s working.',
 			),
 		),
 	)
@@ -196,6 +247,9 @@ export default plugin({
 	SettingsComponent: Settings,
 	start() {
 		hookRequests()
+		cleanups.push(
+			getModuleWithImportedPath('modules/search/native/components/layout/autocomplete/SearchFilterSuggestions.tsx', hookFilterMenu) as unknown as () => unknown,
+		)
 		cleanups.push(
 			onAnyFluxEventDispatched(p => {
 				const t = String((p as any)?.type ?? '')
