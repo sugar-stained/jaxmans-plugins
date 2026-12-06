@@ -63,7 +63,6 @@ function Settings() {
 			{ variant: 'text-md/normal' },
 			'Shows Recent Activity on profiles, like on PC. Games you or others played on PC show up with how long ago, plus Trending and Marathon badges.',
 		),
-		h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, `Status: ${status}`),
 	)
 }
 

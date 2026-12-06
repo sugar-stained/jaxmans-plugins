@@ -353,15 +353,6 @@ function Settings() {
 					storage.set({ url: '' })
 				},
 			}),
-			h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, `Status: ${lastResult}`),
-			lastLayout
-				? h(D.Button, {
-						text: 'Copy button layout (for bug reports)',
-						variant: 'tertiary',
-						size: 'sm',
-						onPress: () => Clipboard.setString(lastLayout),
-					})
-				: null,
 		),
 	)
 }

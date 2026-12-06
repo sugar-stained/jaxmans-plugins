@@ -4,10 +4,14 @@
 	"name": "Custom Home Icon",
 	"description": "Swap the Discord logo on the home button (the one that opens your DMs) for any image from your phone or a link, animated GIFs included.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.2.3",
+	"version": "0.2.4",
 	"dependencies": {
-		"valenced.api": { "version": ">=1 <2" },
-		"discord": { "version": "*" }
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
 	},
 	"dist": {
 		"script": "index.js"

@@ -300,11 +300,6 @@ function Settings() {
 		ReactNative.ScrollView,
 		{ contentContainerStyle: { padding: 16, gap: 16 } },
 		h(D.Text, { variant: 'text-md/normal' }, 'When a channel has an activity running (like Wordle), hold the channel in the channel list and tap “See who’s playing”. You can also tap the activity’s icon next to the channel.'),
-		h(
-			D.Text,
-			{ variant: 'text-xs/normal', color: 'text-muted' },
-			`Activities: ${stats.store} · icons seen: ${stats.icons} · lists opened: ${stats.opened}${stats.menu ? ` · ${stats.menu}` : ''}${stats.props ? ` · icon info: ${stats.props}` : ''}${stats.storeFns ? ` · store: ${stats.storeFns}` : ''}${stats.sample ? ` · activity info: ${stats.sample}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
-		),
 	)
 }
 

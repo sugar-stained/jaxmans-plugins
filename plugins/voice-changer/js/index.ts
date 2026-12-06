@@ -684,62 +684,15 @@ function iosStatus(): string {
 }
 
 function IosSheet() {
-	const [status, setStatus] = React.useState(iosStatus)
-	const [robot, setRobot] = React.useState(false)
-	const [mommy, setMommy] = React.useState(false)
-	React.useEffect(() => {
-		const t = setInterval(() => setStatus(iosStatus()), 1000)
-		return () => clearInterval(t)
-	}, [])
-	if (!status) {
-		return Sheet(
-			'Voice changer (iOS test)',
-			'Voice engine tweak not found',
-			h(D.Text, { variant: 'text-md/normal' }, 'Inject voicechanger-latest.deb together with Valenced when you sideload Discord, then reopen Discord.'),
-		)
-	}
-	return Sheet(
-		'Voice changer (iOS test)',
-		'Join a call and talk for a few seconds',
-		h(D.Card, null, h(D.Text, { variant: 'text-sm/medium' }, status)),
+	return h(
+		D.ActionSheet,
+		null,
 		h(
-			D.TableRowGroup,
-			null,
-			h(D.TableSwitchRow, {
-				label: 'Robot test',
-				subLabel: 'Ask someone in the call if you sound like a robot',
-				value: robot,
-				onValueChange: (on: boolean) => {
-					try {
-						callNativeMethodSync('jaxman.voicechanger.iosRobot' as any, [on] as any)
-					} catch {}
-					setRobot(on)
-					setStatus(iosStatus())
-				},
-			}),
-			h(D.TableSwitchRow, {
-				label: 'Mommy voice test',
-				subLabel: 'The real Mommy voice from the Android version',
-				value: mommy,
-				onValueChange: (on: boolean) => {
-					// pitch, distortion, volume, robot, flavor, formant, breath (same as Android presets)
-					const args = on ? [2.5, 0.02, 1, false, 12, 1.076, 0] : [0, 0, 1, false, 0, 0, 0]
-					try {
-						callNativeMethodSync('jaxman.voicechanger.iosSetVoice' as any, args as any)
-					} catch {}
-					setMommy(on)
-					setStatus(iosStatus())
-				},
-			}),
+			ReactNative.View,
+			{ style: { padding: 16, gap: 8 } },
+			h(D.Text, { variant: 'heading-lg/bold' }, 'Voice Changer'),
+			h(D.Text, { variant: 'text-md/normal' }, 'Voice Changer only works on Android. iPhone doesn’t let plugins change your mic.'),
 		),
-		h(D.Button, {
-			text: 'Copy report',
-			variant: 'secondary',
-			onPress: () => {
-				Clipboard.setString(iosStatus())
-				toast('Report copied')
-			},
-		}),
 	)
 }
 
@@ -1008,7 +961,6 @@ function Settings() {
 		{ contentContainerStyle: { padding: 16, gap: 12 } },
 		h(D.Text, { variant: 'text-md/normal' }, 'In a voice call, tap the voice button in the call controls (next to hang up). You can also open it from here any time.'),
 		h(D.Button, { text: 'Open Voice Changer', variant: 'primary', size: 'lg', onPress: openMain }),
-		h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Call buttons last seen: ${lastKeys || 'none yet (join a call first)'} · voice button drawn ${renderCalls}× · row: ${lastTree || 'not seen'} · ${lastRendered}`),
 	)
 }
 

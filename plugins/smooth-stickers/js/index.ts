@@ -243,13 +243,6 @@ function Settings() {
 			}),
 		),
 		h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, 'Close and reopen the sticker picker after changing this.'),
-		h(
-			D.Text,
-			{ variant: 'text-xs/normal', color: 'text-muted' },
-			seen.rows
-				? `Picker rows: ${seen.rows} · stickers changed: ${seen.urls} · flags: ${seen.flags} · helpers: ${seen.utils || 'none'} · row: ${seen.rowShape}`
-				: 'Open the sticker picker once, then come back here to check it’s working.',
-		),
 	)
 }
 

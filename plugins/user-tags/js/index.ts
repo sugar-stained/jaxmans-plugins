@@ -458,11 +458,6 @@ function Settings() {
 					}),
 				),
 			),
-			h(
-				D.Text,
-				{ variant: 'text-xs/normal', color: 'text-muted' },
-				`Chat: ${stats.chat} · staff tags: ${saved?.staff ? stats.staff : 'off'} · rows seen: ${stats.rows} · tags shown: ${stats.tagged}${stats.menu ? ` · ${stats.menu}` : ''}${stats.errors.length ? ` · problems: ${stats.errors.join(' | ')}` : ''}`,
-			),
 		),
 	)
 }

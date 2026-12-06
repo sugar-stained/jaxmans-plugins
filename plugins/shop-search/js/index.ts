@@ -262,7 +262,6 @@ function Search({ inSheet = false }: { inSheet?: boolean } = {}) {
 			results.length > shown.length
 				? h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, `Showing the first ${shown.length}. Type more to narrow it down.`)
 				: null,
-			h(D.Text, { variant: 'text-xs/normal', color: 'text-muted' }, `Status: ${status}${headerStatus ? ` · ${headerStatus}` : ''}${heartInfo ? ` · ${heartInfo}` : ''} · top bar: ${Object.entries(seen).map(([k, v]) => `${k} ${v}`).join(', ') || 'nothing loaded'}`),
 		),
 	)
 }

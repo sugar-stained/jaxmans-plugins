@@ -4,10 +4,14 @@
 	"name": "Translate",
 	"description": "Hold any message and tap Translate to read it in your language. Only the message you pick is sent to Google Translate.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"dependencies": {
-		"valenced.api": { "version": ">=1 <2" },
-		"discord": { "version": "*" }
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
 	},
 	"dist": {
 		"script": "index.js"

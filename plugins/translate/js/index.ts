@@ -154,7 +154,6 @@ function Settings() {
 					h(D.TableRadioRow, { key: code, label: code === 'auto' ? `${name} (${langName(phoneLang())})` : name, value: code }),
 				),
 			),
-			h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, `Status: ${status}`),
 		),
 	)
 }
