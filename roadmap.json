@@ -42,6 +42,11 @@
       "note": "AI voice from a recording (with permission), after the on-device AI voice."
     },
     {
+      "title": "Better Search",
+      "status": "doing",
+      "note": "Leave images, links, files or spoilers out of message search."
+    },
+    {
       "title": "Smooth Stickers",
       "status": "doing",
       "note": "Stops the sticker picker lagging. Animated stickers stay still until you hold them."
