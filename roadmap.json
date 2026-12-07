@@ -67,11 +67,6 @@
       "note": "Hides messages with words you choose behind a spoiler."
     },
     {
-      "title": "Better Search",
-      "status": "done",
-      "note": "Leave images, links, files or spoilers out of message search."
-    },
-    {
       "title": "Clean Links",
       "status": "done",
       "note": "Removes tracking junk from links you send."
