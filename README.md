@@ -39,10 +39,6 @@ Search the Discord Shop by name, category or type instead of scrolling. Tap a re
 
 Stops the sticker picker from lagging. With animated stickers on, they still move but load at a lighter size so scrolling stays smooth. Turn them off in the plugin settings and they sit still in the picker (hold one to see it move). Stickers in chat are never touched.
 
-## Better Search
-
-More filters for message search. Type `-has:image` (or video, link, file, embed, sticker, sound, poll) to leave those messages out, `-has:spoiler` to hide spoilers, or `has:spoiler` to only see them. You can also make any of these apply to every search in the plugin settings.
-
 ## User Tags
 
 Like StaffTags, but you choose the tag. Hold a message and tap “Tag this person” to give its author your own tag and pick any color with Discord's own sliders (color, strength, brightness) or a hex code. It shows next to their name in chat, and only you can see it. Everyone you've tagged is listed in the plugin settings. You can also turn on staff tags there, which show Owner, Admin, Manager or Mod next to server staff based on their real permissions, in the same color as their name.
