@@ -801,7 +801,7 @@
       "description": "Change your voice in calls. Pick a voice or make your own.",
       "author": "jaxman1306 (https://github.com/jaxman1306)",
       "channels": {
-        "latest": "0.21.16"
+        "latest": "0.21.17"
       },
       "versions": {
         "0.17.0": {
@@ -1029,6 +1029,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@0.21.16.zip",
           "sha256": "0cd70fa555852993219cb9166b63c4901eb4b9a1ca3c10baf5d07d60090d2758",
           "size": 113224,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.21.17": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@0.21.17.zip",
+          "sha256": "e58a36333483afe15c7bfbb1d0c07b6b648be37af7c80346c8a5e5a3a9e80f12",
+          "size": 113266,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
