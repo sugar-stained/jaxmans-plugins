@@ -4,7 +4,7 @@
 	"name": "Quiet Hours",
 	"description": "Turns on Do Not Disturb at the times you pick, and back off after.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

@@ -4,7 +4,7 @@
 	"name": "Clean Chat",
 	"description": "Hides join, boost and other system messages in chat. Pick which ones in settings.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

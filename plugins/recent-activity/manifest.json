@@ -4,7 +4,7 @@
 	"name": "Recent Activity",
 	"description": "Shows the PC-style Recent Activity cards on profiles (games, music, time ago, Trending and Marathon badges) using Discord's own built-in cards.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.1.1",
+	"version": "1.0.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

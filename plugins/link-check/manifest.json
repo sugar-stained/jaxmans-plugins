@@ -4,7 +4,7 @@
 	"name": "Link Check",
 	"description": "Warns you before opening links that look like scams, like fake Nitro gifts and lookalike sites.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"

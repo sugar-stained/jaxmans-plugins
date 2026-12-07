@@ -4,7 +4,7 @@
 	"name": "Activity Players",
 	"description": "See who's in an activity (like Wordle): hold the channel and tap See who's playing, or tap the activity icon.",
 	"author": "jaxman1306 (https://github.com/sugar-stained)",
-	"version": "0.2.3",
+	"version": "1.0.0",
 	"dependencies": {
 		"valenced.api": {
 			"version": ">=1 <2"
