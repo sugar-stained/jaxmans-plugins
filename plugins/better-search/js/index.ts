@@ -330,6 +330,8 @@ function hookMenuOwner(exports: any) {
 	if (!t) return
 	const orig = t[0][t[1]]
 	const wrapped = function (this: any, ...a: any[]) {
+		// Re-draws the filter button when a filter changes, so the menu's "(on)" labels stay right.
+		storage.use()
 		const out = orig.apply(this, a)
 		try {
 			return addToMenu(out) ?? out
