@@ -152,7 +152,7 @@ function MainSheet() {
 			null,
 			h(D.TableRow, {
 				label: 'Voices',
-				subLabel: s.presets.find(p => p.active)?.name ?? (s.preset === 0 ? 'Off' : s.voices[s.preset]),
+				subLabel: s.presets.find(p => p.active)?.name ?? (s.preset === 0 ? (s.extras ? 'Normal voice with tweaks' : 'Off') : s.voices[s.preset]),
 				arrow: true,
 				onPress: () => open(VoiceSheet, 'voice-changer-voices'),
 			}),
@@ -199,9 +199,12 @@ function VoiceSheet() {
 	const [s, refresh] = useVc()
 	if (!s) return Sheet('Voices', undefined)
 	const pick = (v: number) => {
-		call('setPreset', [v])
+		// Off always resets everything, so no tweak or effect is left running.
+		if (v === 0) call('reset')
+		else call('setPreset', [v])
 		refresh()
 	}
+	const isOff = s.preset === 0 && !s.extras && !s.presets.some(p => p.active)
 	const more = s.more.filter(i => i !== 0)
 	const inMore = more.includes(s.preset)
 	const main = [0, ...s.main.filter(i => i !== 0)]
@@ -218,7 +221,7 @@ function VoiceSheet() {
 		},
 		h(
 			D.TableRadioGroup,
-			{ title: 'Voices', value: main.includes(s.preset) && !s.presets.some(p => p.active) ? s.preset : -1, onChange: pick },
+			{ title: 'Voices', value: isOff ? 0 : s.preset !== 0 && main.includes(s.preset) && !s.presets.some(p => p.active) ? s.preset : -1, onChange: pick },
 			...main.map(i => h(D.TableRadioRow, { key: `v${i}`, label: i === 0 ? 'Off' : s.voices[i], value: i })),
 		),
 		h(YourVoices, { s, refresh }),
