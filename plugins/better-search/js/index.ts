@@ -383,6 +383,20 @@ function filteredCopy(v: any, depth = 0): any {
 	}
 	return changed ? out : v
 }
+/**
+ * The same results and filter always give back the same list, so Discord's grid doesn't rebuild
+ * itself on every redraw (which made results crawl in).
+ */
+const memo = new WeakMap<object, { key: string; out: any }>()
+function stableFiltered(out: any): any {
+	if (!out || typeof out !== 'object') return out
+	const key = `${currentSpoiler() ?? ''}|${currentVoice()}`
+	const hit = memo.get(out)
+	if (hit && hit.key === key) return hit.out
+	const res = filteredCopy(out)
+	memo.set(out, { key, out: res })
+	return res
+}
 function hookSearchMessages(exports: any) {
 	const key = typeof exports?.default === 'function' ? 'default' : Object.keys(exports ?? {}).find(k => /^use/.test(k) && typeof exports[k] === 'function')
 	if (!key) return
@@ -392,7 +406,7 @@ function hookSearchMessages(exports: any) {
 		storage.use()
 		const out = orig.apply(this, a)
 		try {
-			return filtering() ? filteredCopy(out) : out
+			return filtering() ? stableFiltered(out) : out
 		} catch {
 			return out
 		}
