@@ -289,13 +289,26 @@
       "description": "Fully hides blocked and ignored people: their messages, replies to them, and their typing.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
-        "latest": "0.1.0"
+        "latest": "0.1.1"
       },
       "versions": {
         "0.1.0": {
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.hideblocked@0.1.0.zip",
           "sha256": "95d70680dc8d3553797446130c8aa744217983230c750d27d5f1fbd7282836c1",
           "size": 1620,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "0.1.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.hideblocked@0.1.1.zip",
+          "sha256": "f54d60e7150956d42804bb00b309466f12b06d8bf4c74c3db5906336ce394722",
+          "size": 1761,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
