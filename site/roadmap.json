@@ -77,6 +77,11 @@
       "note": "Hides join, boost and other system messages."
     },
     {
+      "title": "Hide Blocked",
+      "status": "doing",
+      "note": "Hides blocked and ignored people, replies to them and their typing."
+    },
+    {
       "title": "Quiet Hours",
       "status": "done",
       "note": "Do Not Disturb at the times you pick."

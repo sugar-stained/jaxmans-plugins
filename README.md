@@ -59,6 +59,10 @@ Warns you before opening a link that looks like a scam: fake Nitro or Steam gift
 
 Hides join, boost, pin and other system messages in chat. Pick which ones in the settings.
 
+## Hide Blocked
+
+Fully hides blocked and ignored people: their messages, replies to their messages, and their typing. Pick what to hide in the settings.
+
 ## Quiet Hours
 
 Turns on Do Not Disturb at the times you pick, and puts your status back after.
