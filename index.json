@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Jaxman's Plugins",
-  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Shop Search, Smooth Stickers, User Tags, Activity Players, Clean Links, Link Check, Clean Chat, Quiet Hours, Hide Words and Exact Time for Valenced.",
+  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Shop Search, Smooth Stickers, User Tags, Activity Players, Clean Links, Link Check, Clean Chat, Hide Blocked, Quiet Hours, Hide Words and Exact Time for Valenced.",
   "plugins": {
     "jaxman.activityplayers": {
       "name": "Activity Players",
@@ -273,6 +273,29 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.exacttime@0.1.0.zip",
           "sha256": "7729369206f994ff5956909ea6b584eb01e94e05cc234e6fcdf94044cce70755",
           "size": 2137,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "jaxman.hideblocked": {
+      "name": "Hide Blocked",
+      "description": "Fully hides blocked and ignored people: their messages, replies to them, and their typing.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "0.1.0"
+      },
+      "versions": {
+        "0.1.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.hideblocked@0.1.0.zip",
+          "sha256": "95d70680dc8d3553797446130c8aa744217983230c750d27d5f1fbd7282836c1",
+          "size": 1620,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
