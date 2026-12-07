@@ -20,6 +20,8 @@ const storage = getJsonStorage<Data>(pluginStoragePathFor(ID, 'settings.json'), 
 const data = (): Data => ({ ...DEFAULTS, ...((storage.cache as Data | undefined) ?? {}) })
 
 let RelationshipStore: any
+let MessageStore: any
+let UserStore: any
 
 /** True if this user is someone you blocked or ignored (whichever the settings cover). */
 function hidden(id: any, d: Data): boolean {
@@ -38,8 +40,23 @@ function hidden(id: any, d: Data): boolean {
 function hideMessage(m: any, d: Data): boolean {
 	if (!m || typeof m !== 'object') return false
 	if (d.messages && hidden(m.author?.id, d)) return true
-	if (d.replies && hidden(m.referenced_message?.author?.id ?? m.referencedMessage?.author?.id, d)) return true
-	return false
+	if (!d.replies) return false
+	// Your own messages always stay, so nothing you send looks like it vanished.
+	try {
+		const me = UserStore?.getCurrentUser?.()?.id
+		if (me && String(m.author?.id) === String(me)) return false
+	} catch {}
+	let target = m.referenced_message?.author?.id ?? m.referencedMessage?.author?.id
+	if (!target) {
+		// Only the reply's link came with it: look the original up in the chat Discord already has.
+		const ref = m.message_reference ?? m.messageReference
+		const id = ref?.message_id ?? ref?.messageId
+		const ch = ref?.channel_id ?? ref?.channelId ?? m.channel_id ?? m.channelId
+		try {
+			if (id && ch) target = MessageStore?.getMessage?.(String(ch), String(id))?.author?.id
+		} catch {}
+	}
+	return hidden(target, d)
 }
 
 const cleanups: Array<() => unknown> = []
@@ -60,7 +77,7 @@ function Settings() {
 			D.TableRowGroup,
 			{ title: 'What to hide' },
 			h(D.TableSwitchRow, { label: 'Their messages', value: s.messages, onValueChange: set('messages') }),
-			h(D.TableSwitchRow, { label: 'Replies to them', subLabel: 'Messages that reply to one of theirs', value: s.replies, onValueChange: set('replies') }),
+			h(D.TableSwitchRow, { label: 'Replies to them', subLabel: 'Other people’s replies to their messages', value: s.replies, onValueChange: set('replies') }),
 			h(D.TableSwitchRow, { label: 'Typing', subLabel: '“Someone is typing…”', value: s.typing, onValueChange: set('typing') }),
 		),
 		h(D.Text, { variant: 'text-sm/normal', color: 'text-muted' }, 'Reopen a chat after changing these. Only you see the difference.'),
@@ -74,6 +91,12 @@ export default plugin({
 		cleanups.push(
 			getModuleWithImportedPath('stores/RelationshipStore.tsx', (e: any) => {
 				RelationshipStore = e?.default ?? e
+			}) as unknown as () => unknown,
+			getModuleWithImportedPath('stores/MessageStore.tsx', (e: any) => {
+				MessageStore = e?.default ?? e
+			}) as unknown as () => unknown,
+			getModuleWithImportedPath('stores/UserStore.tsx', (e: any) => {
+				UserStore = e?.default ?? e
 			}) as unknown as () => unknown,
 			onAnyFluxEventDispatched((p: any) => {
 				try {
@@ -91,6 +114,8 @@ export default plugin({
 	},
 	stop() {
 		RelationshipStore = undefined
+		MessageStore = undefined
+		UserStore = undefined
 		for (const c of cleanups.splice(0)) {
 			try {
 				c()
