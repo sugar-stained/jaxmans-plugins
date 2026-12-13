@@ -77,6 +77,11 @@
       "note": "Hides join, boost and other system messages."
     },
     {
+      "title": "Calm GIFs",
+      "status": "doing",
+      "note": "Stops GIFs from bots lagging your phone."
+    },
+    {
       "title": "Hide Blocked",
       "status": "done",
       "note": "Hides blocked and ignored people, replies to them and their typing."
