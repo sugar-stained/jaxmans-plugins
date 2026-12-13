@@ -1,0 +1,19 @@
+{
+	"format": 1,
+	"id": "jaxman.calmgifs",
+	"name": "Calm GIFs",
+	"description": "Stops GIFs from bots lagging your phone: shows them still, or loads them smaller.",
+	"author": "jaxman1306 (https://github.com/sugar-stained)",
+	"version": "1.0.0",
+	"dependencies": {
+		"valenced.api": {
+			"version": ">=1 <2"
+		},
+		"discord": {
+			"version": "*"
+		}
+	},
+	"dist": {
+		"script": "index.js"
+	}
+}
