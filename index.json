@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Jaxman's Plugins",
-  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Shop Search, Smooth Stickers, User Tags, Activity Players, Clean Links, Link Check, Clean Chat, Hide Blocked, Quiet Hours, Hide Words and Exact Time for Valenced.",
+  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Shop Search, Smooth Stickers, User Tags, Activity Players, Clean Links, Link Check, Clean Chat, Hide Blocked, Calm GIFs, Quiet Hours, Hide Words and Exact Time for Valenced.",
   "plugins": {
     "jaxman.activityplayers": {
       "name": "Activity Players",
@@ -129,6 +129,29 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.birthdays@1.0.0.zip",
           "sha256": "733cd6dfbbaac4858b200378b338223824f4ffa4439b647df70cd71bac8d1796",
           "size": 3537,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    },
+    "jaxman.calmgifs": {
+      "name": "Calm GIFs",
+      "description": "Stops GIFs from bots lagging your phone: shows them still, or loads them smaller.",
+      "author": "jaxman1306 (https://github.com/sugar-stained)",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.calmgifs@1.0.0.zip",
+          "sha256": "1b16f55affdf2da8a6c72f2a2cf703f148c751ee0cb8fc9a4ce950874b9e88c5",
+          "size": 2340,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
