@@ -201,7 +201,7 @@
     },
     "jaxman.cleanlinks": {
       "name": "Clean Links",
-      "description": "Removes tracking junk from links you send, like ?si= and utm_, so they’re shorter and don’t track your friends.",
+      "description": "Removes tracking junk from links you send, like ?si= and utm_, so they\u2019re shorter and don\u2019t track your friends.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
         "latest": "1.0.0"
@@ -374,55 +374,6 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.exacttime@1.0.0.zip",
           "sha256": "5d7c4f007bbf0648ac43110c36d580aca5ecb560668298b15f5d3e83bed9f518",
           "size": 2137,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        }
-      }
-    },
-    "jaxman.hideblocked": {
-      "name": "Hide Blocked",
-      "description": "Fully hides blocked and ignored people: their messages, replies to them, and their typing.",
-      "author": "jaxman1306 (https://github.com/sugar-stained)",
-      "channels": {
-        "latest": "1.0.0"
-      },
-      "versions": {
-        "0.1.0": {
-          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.hideblocked@0.1.0.zip",
-          "sha256": "95d70680dc8d3553797446130c8aa744217983230c750d27d5f1fbd7282836c1",
-          "size": 1620,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        },
-        "0.1.1": {
-          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.hideblocked@0.1.1.zip",
-          "sha256": "f54d60e7150956d42804bb00b309466f12b06d8bf4c74c3db5906336ce394722",
-          "size": 1761,
-          "dependencies": {
-            "valenced.api": {
-              "version": ">=1 <2"
-            },
-            "discord": {
-              "version": "*"
-            }
-          }
-        },
-        "1.0.0": {
-          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.hideblocked@1.0.0.zip",
-          "sha256": "7cc88ce8bff84dc4e3bf88bb220948049a164982552227f7b6c63895c959959f",
-          "size": 1761,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
