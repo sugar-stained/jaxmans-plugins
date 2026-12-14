@@ -84,7 +84,7 @@
     {
       "title": "Hide Blocked",
       "status": "done",
-      "note": "Hides blocked and ignored people, replies to them and their typing."
+      "note": "Moved into the official Hide Blocked Messages plugin that comes with Valenced."
     },
     {
       "title": "Quiet Hours",
