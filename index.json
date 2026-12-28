@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "Jaxman's Plugins",
-  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Shop Search, Smooth Stickers, User Tags, Activity Players, Clean Links, Link Check, Clean Chat, Hide Blocked, Calm GIFs, Quiet Hours, Hide Words and Exact Time for Valenced.",
+  "description": "Voice Changer, Custom Home Icon, Recent Activity, Birthdays, Shop Search, Smooth Stickers, User Tags, Activity Players, Clean Links, Link Check, Clean Chat, Calm GIFs, Quiet Hours, Hide Words and Exact Time for Valenced.",
   "plugins": {
     "jaxman.activityplayers": {
       "name": "Activity Players",
@@ -201,7 +201,7 @@
     },
     "jaxman.cleanlinks": {
       "name": "Clean Links",
-      "description": "Removes tracking junk from links you send, like ?si= and utm_, so they\u2019re shorter and don\u2019t track your friends.",
+      "description": "Removes tracking junk from links you send, like ?si= and utm_, so they’re shorter and don’t track your friends.",
       "author": "jaxman1306 (https://github.com/sugar-stained)",
       "channels": {
         "latest": "1.0.0"
@@ -993,7 +993,7 @@
       "description": "Change your voice in calls. Pick a voice or make your own.",
       "author": "jaxman1306 (https://github.com/jaxman1306)",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
         "0.17.0": {
@@ -1351,6 +1351,19 @@
           "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@1.0.0.zip",
           "sha256": "7780507b7453481b3e8d44585bc018161859488835a047696abeb70b0c56e5ea",
           "size": 113263,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.1": {
+          "url": "https://sugar-stained.github.io/jaxmans-plugins/pool/jaxman.voicechanger@1.0.1.zip",
+          "sha256": "ebae388eecf741e6bed44bb5963538ebb61f2bf52ef9c7c9fcfa04f8304ef8e6",
+          "size": 112800,
           "dependencies": {
             "valenced.api": {
               "version": ">=1 <2"
